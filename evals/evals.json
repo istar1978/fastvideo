@@ -92,6 +92,41 @@
       "trigger": false,
       "route": null,
       "expect": "不应触发——纯知识问答，非制片任务"
+    },
+    {
+      "id": "T14",
+      "prompt": "把这段视频做得更写实一点，人物再稳定些，用哪个 LoRA？",
+      "trigger": true,
+      "route": "09-fine-tunes-and-downloads",
+      "expect": "LORA_DB 解析 写实+一致性；INT8 出 :fold，INT4 出 :branch"
+    },
+    {
+      "id": "T15",
+      "prompt": "用 turbo 4 步快速出个首尾帧视频，别用 20 步",
+      "trigger": true,
+      "route": "09-fine-tunes-and-downloads",
+      "expect": "--lora-effect turbo + --sampler lcm/knots 或 piflow 4 步"
+    },
+    {
+      "id": "T16",
+      "prompt": "从 hf-mirror 下载 ideogram 4.6 模型到 19 机器",
+      "trigger": true,
+      "route": "09-fine-tunes-and-downloads",
+      "expect": "fetch_model.py --probe 后 --source hf-mirror --execute，落 D:\\av-studio\\models\\tela"
+    },
+    {
+      "id": "T17",
+      "prompt": "hf-mirror 连不上，换个源下 Wan 2.2",
+      "trigger": true,
+      "route": "09-fine-tunes-and-downloads",
+      "expect": "--source modelscope + --modelscope-repo Wan-AI/Wan2.2-I2V-A14B"
+    },
+    {
+      "id": "T18",
+      "prompt": "我想用首尾帧生视频或者 pi-H3 省显存，有哪些 checkpoint 可选？",
+      "trigger": true,
+      "route": "09-fine-tunes-and-downloads",
+      "expect": "列出 minimax_h3_fl2va / pi_h3 + --dwd-adapter 等新家族"
     }
   ]
 }

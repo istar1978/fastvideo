@@ -10,7 +10,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lib.common import ip_consistency_errors, validate_schema
-from lib.models import decide, license_status, tela_supported, tier_for, MODEL_DB
+from lib.models import (MODEL_DB, LORA_DB, decide, license_status, lora_flag,
+                        lora_for_effect, tela_supported, tier_for)
 from project import valid_resolution
 
 PASS = 0
@@ -75,6 +76,43 @@ def main() -> int:
                         commercial=False, tasks=["t2v"])
     check("磁盘不足判 blocked", small_disk["verdict"] == "blocked",
           str(small_disk["blockers"]))
+
+    print("[4b] Tela 扩展模型与微调效果")
+    new_ids = {"minimax_h3_ref2va_int8", "minimax_h3_image_int8", "minimax_h3_fl2va",
+               "fasth3_omni", "pi_h3", "viggle_remake_int4", "ideogram_46_bf16",
+               "h3_controlnet_union_v2", "taomate_refvsr", "qwen3vl_32b_h3_int4"}
+    check("新增 Tela 家族齐全", new_ids <= set(MODEL_DB), str(new_ids - set(MODEL_DB)))
+    check("中文效果词解析(写实)", lora_for_effect("写实")[0]["id"] == "mmh3_realism_slider")
+    check("英文效果词解析(turbo)", lora_for_effect("turbo")[0]["id"] == "h3_fl2v_turbo_4step")
+    check("未知效果词返回空", lora_for_effect("不存在的效果") == [])
+    check("INT8 LoRA -> fold", lora_flag("mmh3_realism_slider", quant="dit=int8").endswith(":fold"))
+    check("INT4 LoRA -> branch(覆盖 fold)", lora_flag("mmh3_realism_slider", quant="dit=int4").endswith(":branch"))
+    check("auto + NVFP4 -> branch", lora_flag("h3_combat_v2", quant="dit=nvfp4").endswith(":branch"))
+    check("强度覆盖生效", ":0.55:" in lora_flag("h3_combat_v2", quant="dit=int8", strength=0.55))
+    check("本地 LoRA 无仓库", LORA_DB["h3_combat_v2"]["source"] == "local")
+
+    print("[4c] 镜像下载器")
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import fetch_model
+    sp = fetch_model.spec_for("minimax_h3_int4")
+    check("模型 spec 解析", sp is not None and sp["kind"] == "model" and sp["target"] == "diffusion_models", str(sp))
+    sp_l = fetch_model.spec_for("h3_combat_v2")
+    check("本地 LoRA spec 标记为无仓库", sp_l is not None and sp_l["repo"] is None, str(sp_l))
+    cmd = fetch_model.build_command(sp, "hf-mirror", Path("/models"), "sfumato-ai/MiniMax-H3-INT4", None)
+    check("hf-mirror 命令带 HF_ENDPOINT", cmd["env"].get("HF_ENDPOINT") == "https://hf-mirror.com", str(cmd["env"]))
+    check("下载落盘路径正确",
+          cmd["dest"].parts[-2:] == ("diffusion_models", "minimax_h3_int4.safetensors"),
+          str(cmd["dest"]))
+    sp_pk = fetch_model.spec_for("qwen3vl_2b_plato_key")
+    cmd_pk = fetch_model.build_command(sp_pk, "hf-mirror", Path("/models"),
+                                       "sfumato-ai/tela-showcase", None)
+    check("repo_path 覆盖生效", cmd_pk["dest"].parts[-2:] ==
+          ("plato_keys", "qwen3vl_2b_to_h3_32b_ridge.safetensors"), str(cmd_pk["dest"]))
+    check("repo_path 用于远端 include", "--include" in cmd_pk["argv"] and
+          cmd_pk["argv"][cmd_pk["argv"].index("--include") + 1] ==
+          "plato-keys/keys/qwen3vl_2b_to_h3_32b_ridge.safetensors", str(cmd_pk["argv"]))
+    check("dataset 仓库带 --repo-type", "--repo-type" in cmd_pk["argv"] and
+          cmd_pk["argv"][cmd_pk["argv"].index("--repo-type") + 1] == "dataset", str(cmd_pk["argv"]))
 
     print("[5] Schema 校验")
     good_manifest = {

@@ -12,6 +12,9 @@
 - **音视频剪辑**：ffmpeg 时间线装配、配音（MMAudio / `--dub`）、配乐（ACE-Step 1.5）、字幕、响度归一化
 - **视频超分**：RelayVSR（修 H3 闪烁）/ SeedVR2 / ReCaVSR / LTX-2.5 Tiled Fusion（4K/8K）
 - **环境自适应**：探测 GPU/CUDA/RAM/磁盘/已装组件，按设备能力 recommend 或（经确认）apply 部署
+- **微调 / LoRA 效果**：写实、动作、turbo 4 步、角色一致性、风格化等 12 种效果；中英文效果词解析，INT8→`:fold` / INT4→`:branch` 自动匹配
+- **模型下载**：`hf-mirror.com` / `ModelScope` 镜像下载器（实测 huggingface.co 被阻断），断点续传、sha256 校验、不覆盖已有文件
+- **Tela 扩展家族**：Ref2VA / FL2VA / MiniMax-H3-Image / FastH3-Omni / pi-H3 / Viggle-Remake / Ideogram 4.6 / ControlNet / Plato Key / TaoMate-RefVSR
 - **热点获取**：本机 WebSearch/WebFetch + `trend_fetch.py`，含 VRAM/许可缺口分析
 
 ## 引擎
@@ -38,6 +41,9 @@ scp -r . user@192.168.1.19:~/.claude/skills/av-studio
 python3 scripts/selftest.py          # 决策表 + schema + IP 一致性负例
 python3 scripts/detect_env.py        # 本机只读探测报告
 python3 scripts/select_models.py     # 只出部署计划，不改系统
+python3 scripts/fetch_model.py --probe   # 镜像连通性（hf-mirror/modelscope）
+python3 scripts/fetch_model.py --list    # 32 模型 + 12 微调效果
+python3 scripts/tela_run.py --project <proj> --shot <id> --lora-effect 写实  # dry-run
 ```
 
 ## 部署三档

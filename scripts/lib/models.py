@@ -27,6 +27,123 @@ MODEL_DB: dict[str, dict] = {
         "source": "https://huggingface.co/sfumato-ai/MiniMax-H3-NVFP4",
         "target": "diffusion_models", "filename": "minimax_h3_nvfp4.safetensors",
     },
+    # ---- MiniMax-H3 family variants (README: Ref2VA / FL2VA / H3-Image / FastH3 / pi-H3 / Viggle) ----
+    "minimax_h3_ref2va_int8": {
+        "engine": "tela", "family": "video", "tasks": ["t2v", "i2v", "ref2v", "v2v", "long-video", "storyboard", "t2i"],
+        "min_vram_gb": 3, "quant": "int8-convrot", "approx_gb": 16.0, "size_is_estimate": True,
+        "license": "BUSL-1.1 + MiniMax H3 Community", "commercial": "conditional",
+        "license_notes": "Main H3 workhorse (pruned INT8-ConvRot); same H3 territory/revenue terms as int4.",
+        "source": "https://huggingface.co/Comfy-Org/MiniMax-H3",
+        "target": "diffusion_models", "filename": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+    },
+    "minimax_h3_image_int8": {
+        "engine": "tela", "family": "image", "tasks": ["t2i", "i2i", "image-edit"],
+        "min_vram_gb": 3, "quant": "int8-convrot", "approx_gb": 8.0, "size_is_estimate": True,
+        "license": "BUSL-1.1 + MiniMax H3 Community", "commercial": "conditional",
+        "license_notes": "MiniMax-H3-Image: T2I + editing; chain with --upscaler relayvsr down to 3GB VRAM.",
+        "source": "https://huggingface.co/Comfy-Org/MiniMax-H3-Image",
+        "target": "diffusion_models", "filename": "minimax_h3_image_pruned_int8_convrot.safetensors",
+    },
+    "minimax_h3_fl2va": {
+        "engine": "tela", "family": "video", "tasks": ["t2v", "i2v", "flf2v", "ref2v"],
+        "min_vram_gb": 6, "quant": "int8-convrot", "approx_gb": 16.0, "size_is_estimate": True,
+        "license": "BUSL-1.1 + MiniMax H3 Community", "commercial": "conditional",
+        "license_notes": "First-last-frame-to-video + audio (FL2VA); 4-step turbo LoRA available.",
+        "source": "https://huggingface.co/Comfy-Org/MiniMax-H3",
+        "target": "diffusion_models", "filename": "minimax_h3_hybrid_fl2va_ref2va_b25.safetensors",
+    },
+    "fasth3_omni": {
+        "engine": "tela", "family": "video", "tasks": ["t2v", "i2v", "ref2v", "long-video"],
+        "min_vram_gb": 6, "quant": "int8-convrot", "approx_gb": 12.0, "size_is_estimate": True,
+        "license": "BUSL-1.1 + model card", "commercial": "conditional",
+        "license_notes": "FastVideo FastH3-Omni: distilled omni (T2V/I2V/ref) — verify model card before commercial use.",
+        "source": "https://huggingface.co/FastVideo/FastH3-Omni-Comfy",
+        "target": "diffusion_models", "filename": "fasth3_omni_int8_convrot.safetensors",
+    },
+    "pi_h3": {
+        "engine": "tela", "family": "video", "tasks": ["t2v", "i2v", "ref2v"],
+        "min_vram_gb": 6, "quant": "bf16/int8", "approx_gb": 10.0, "size_is_estimate": True,
+        "license": "BUSL-1.1 + model card", "commercial": "conditional",
+        "license_notes": "pi-H3 / PiFlow; decoder-free DWD via --dwd-adapter + --sampler piflow --steps 4 --shift 12/3.",
+        "source": "https://huggingface.co/Lakonik/pi-H3",
+        "target": "diffusion_models", "filename": "pi_h3_1_5.safetensors",
+    },
+    "viggle_remake_int4": {
+        "engine": "tela", "family": "video", "tasks": ["t2v", "i2v", "ref2v", "v2v"],
+        "min_vram_gb": 3, "quant": "int4/w4a8", "approx_gb": 11.8, "size_is_estimate": True,
+        "license": "BUSL-1.1 + Viggle model card", "commercial": "conditional",
+        "license_notes": "Viggle-Remake INT4/W4A8, 34-43% less VRAM; same engine as H3 INT4.",
+        "source": "https://huggingface.co/sfumato-ai/Viggle-Remake-INT4",
+        "target": "diffusion_models", "filename": "viggle_remake_int4.safetensors",
+    },
+    "viggle_remake_nvfp4": {
+        "engine": "tela", "family": "video", "tasks": ["t2v", "i2v", "ref2v", "v2v"],
+        "min_vram_gb": 6, "quant": "nvfp4", "approx_gb": 12.8, "size_is_estimate": True,
+        "license": "BUSL-1.1 + Viggle model card", "commercial": "conditional",
+        "license_notes": "Blackwell (sm_120/121) only.",
+        "source": "https://huggingface.co/sfumato-ai/Viggle-Remake-NVFP4",
+        "target": "diffusion_models", "filename": "viggle_remake_nvfp4.safetensors",
+    },
+    "ideogram_46_bf16": {
+        "engine": "tela", "family": "image", "tasks": ["t2i", "i2i", "image-edit"],
+        "min_vram_gb": 8, "quant": "bf16", "approx_gb": 18.0, "size_is_estimate": True,
+        "license": "Ideogram model card", "commercial": "conditional",
+        "license_notes": "BF16 variant for --quant dit=bf16; int8_convrot stays the default.",
+        "source": "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy",
+        "target": "diffusion_models", "filename": "ideogram_4.6_bf16.safetensors",
+    },
+    # ---- Tela supporting assets (encoders / control / latent upscaler) ----
+    "qwen3vl_32b_h3_int4": {
+        "engine": "tela", "family":"text-encoder", "tasks": ["text-encoder"],
+        "min_vram_gb": 0, "quant": "int4", "approx_gb": 18.0, "size_is_estimate": True,
+        "license": "model card", "commercial": "conditional",
+        "license_notes": "H3 32B text encoder, INT4; already present on remote Tela models root.",
+        "source": "https://huggingface.co/sfumato-ai/MiniMax-H3-INT4",
+        "target": "text_encoders", "filename": "qwen3vl_32b_minimax_h3_int4.safetensors",
+    },
+    "qwen3vl_2b_plato_key": {
+        "engine": "tela", "family": "plato-key", "tasks": ["text-encoder"],
+        "min_vram_gb": 0, "quant": "ridge-affine", "approx_gb": 0.042, "size_is_estimate": False,
+        "license": "tela-showcase dataset", "commercial": "conditional",
+        "license_notes": "42MB affine key: 2B encoder emulates H3 32B; pair with --text-encoder Qwen3-VL-2B-Instruct.",
+        "source": "https://huggingface.co/sfumato-ai/tela-showcase",
+        "target": "plato_keys", "filename": "qwen3vl_2b_to_h3_32b_ridge.safetensors",
+        "repo_path": "plato-keys/keys/qwen3vl_2b_to_h3_32b_ridge.safetensors",
+        "repo_type": "dataset",
+    },
+    "ostris_h3_image_vae": {
+        "engine": "tela", "family": "vae", "tasks": ["vae"],
+        "min_vram_gb": 0, "quant": "fp16", "approx_gb": 1.17, "size_is_estimate": False,
+        "license": "ostris model card", "commercial": "conditional",
+        "license_notes": "Drops the 16px patch seam of the stock 2D ViT VAE; place in vae/.",
+        "source": "https://huggingface.co/ostris/ostris_h3_image_vae",
+        "target": "vae", "filename": "ostris_h3_image_vae_fp16.safetensors",
+        "repo_path": "ostris_h3_image_vae_fp16.safetensors",
+    },
+    "qwen3vl_8b_h3_int8": {
+        "engine": "tela", "family": "text-encoder", "tasks": ["text-encoder"],
+        "min_vram_gb": 0, "quant": "int8-convrot", "approx_gb": 8.0, "size_is_estimate": True,
+        "license": "model card", "commercial": "conditional",
+        "license_notes": "Smaller H3 encoder; pair with a calibrated --plato-key for 2B/4B/8B.",
+        "source": "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy",
+        "target": "text_encoders", "filename": "qwen3vl_8b_int8_convrot.safetensors",
+    },
+    "h3_controlnet_union_v2": {
+        "engine": "tela", "family": "control", "tasks": ["control"],
+        "min_vram_gb": 0, "quant": "int8-convrot", "approx_gb": 2.5, "size_is_estimate": True,
+        "license": "model card", "commercial": "conditional",
+        "license_notes": "MiniMax-H3 Fun ControlNet-Union v2 (Depth/Pose/Canny); bare name resolves in model_patches/.",
+        "source": "https://huggingface.co/MiniMaxAI/MiniMax-H3",
+        "target": "model_patches", "filename": "minimax_h3_fun_controlnet_union_2.0_pruned_int8_convrot.safetensors",
+    },
+    "taomate_refvsr": {
+        "engine": "tela", "family": "upscale", "tasks": ["upscale", "ref-guided-upscale"],
+        "min_vram_gb": 12, "quant": "int8-convrot", "approx_gb": 4.0, "size_is_estimate": True,
+        "license": "TaoLiveAIGC model card", "commercial": "conditional",
+        "license_notes": "2K reference-guided latent upscaler via --latent-upscaler upsampler.safetensors:x2; auto-detected.",
+        "source": "https://huggingface.co/TaoLiveAIGC/TaoMate-RefVSR",
+        "target": "latent_upscale_models", "filename": "upsampler.safetensors",
+    },
     "ideogram_46_int8": {
         "engine": "tela", "family": "image", "tasks": ["t2i", "i2i", "image-edit"],
         "min_vram_gb": 3, "quant": "int8", "approx_gb": 8.0, "size_is_estimate": True,
@@ -162,6 +279,148 @@ MODEL_DB: dict[str, dict] = {
 
 for _key, _model in MODEL_DB.items():
     _model.setdefault("id", _key)
+
+
+# ---------------------------------------------------------------- fine-tunes
+# Each LoRA is a reusable "effect". `mode` is the Tela fold/branch suffix:
+#   fold   -> INT8 / BF16 checkpoints (weights folded into the base)
+#   branch -> INT4 / NVFP4 checkpoints (kept as a separate low-bit branch)
+#   auto   -> choose fold/branch from the checkpoint's quant at build time.
+LORA_DB: dict[str, dict] = {
+    "h3_speed_slider": {
+        "family": "h3", "effects": ["motion", "speed", "camera-dynamics"],
+        "strength": 0.8, "mode": "auto", "target": "loras",
+        "filename": "H3_speed_slider_1.1.safetensors",
+        "source": "https://huggingface.co/sfumato-ai/tela-showcase",
+        "note": "运动/镜头速度滑杆；已在本机 ComfyUI loras 中发现。",
+    },
+    "h3_combat_v2": {
+        "family": "h3", "effects": ["action", "combat", "dynamic"],
+        "strength": 0.7, "mode": "auto", "target": "loras",
+        "filename": "H3_Combat_V2.safetensors", "source": "local",
+        "note": "打斗/动作场面；已在本机发现。",
+    },
+    "h3_motion_repair_v2": {
+        "family": "h3", "effects": ["motion", "repair", "artifact-fix"],
+        "strength": 0.6, "mode": "auto", "target": "loras",
+        "filename": "Motion_Repair_V2.safetensors", "source": "local",
+        "note": "运动修复/伪影抑制；已在本机发现。",
+    },
+    "h3_fl2v_turbo_4step": {
+        "family": "h3", "effects": ["turbo", "4-step", "flf2v", "speed"],
+        "strength": 1.0, "mode": "auto", "target": "loras",
+        "filename": "minimax_h3_fl2v_turbo_4step_v1.2_768p_comfyui_bf16.safetensors",
+        "source": "local", "note": "首尾帧 4 步 turbo；配 --sampler lcm / --knots；已在本机发现。",
+    },
+    "h3_turbo_v4": {
+        "family": "h3", "effects": ["turbo", "distill", "speed"],
+        "strength": 1.0, "mode": "auto", "target": "loras",
+        "filename": "minimax_h3_turbo_v4_step600_ema.safetensors", "source": "local",
+        "note": "通用 turbo 蒸馏；已在本机发现。",
+    },
+    "h3_dmades_v4": {
+        "family": "h3", "effects": ["style", "detail", "cinematic"],
+        "strength": 0.6, "mode": "auto", "target": "loras",
+        "filename": "minimax_h3_dmad_full_dareties_v4_step600_comfy.safetensors",
+        "source": "local", "note": "风格/质感增强；已在本机发现。",
+    },
+    "moss_image_edit": {
+        "family": "h3-image", "effects": ["image-edit", "instruction", "portrait"],
+        "strength": 0.8, "mode": "auto", "target": "loras",
+        "filename": "moss_image_edit_lora_rank_64_bf16.safetensors", "source": "local",
+        "note": "H3-Image 指令编辑；已在本机发现。",
+    },
+    "pika_h3_flex_ref2va": {
+        "family": "h3", "effects": ["reference", "flex-ref", "consistency"],
+        "strength": 1.0, "mode": "fold", "target": "loras",
+        "filename": "pika_h3_flex_ref2va_v1_bf16.safetensors",
+        "source": "https://huggingface.co/sfumato-ai/tela-showcase",
+        "note": "Flexible reference 融合（README 多参考示例默认 LoRA）。",
+    },
+    "mmh3_realism_slider": {
+        "family": "h3", "effects": ["realism", "photographic", "quality"],
+        "strength": 0.8, "mode": "fold", "target": "loras",
+        "filename": "MMH3-RealismSlider-V1.safetensors",
+        "source": "https://huggingface.co/sfumato-ai/tela-showcase",
+        "note": "写实度滑杆；README 3GB 单遍渲染示例使用。",
+    },
+    "pi_h3_4step_adapter": {
+        "family": "pi-h3", "effects": ["turbo", "4-step", "decoder-free"],
+        "strength": 1.0, "mode": "auto", "target": "loras",
+        "filename": "pi_h3_1_5_4step_adapter.safetensors",
+        "source": "https://huggingface.co/Lakonik/pi-H3",
+        "note": "pi-H3 DWD，配 --sampler piflow --steps 4 --shift 12/3；可省去 2.4B 视频 VAE。",
+    },
+    "wan22_lightning_4step": {
+        "family": "wan", "effects": ["turbo", "4-step", "speed"],
+        "strength": 1.0, "mode": "auto", "target": "loras",
+        "filename": "wan2.2_lightning_4step.safetensors",
+        "source": "https://huggingface.co/Wan-AI",
+        "note": "Wan 2.2 4-step lightning；4 步 CFG 1，关闭时用 20 步 CFG 3.5。",
+    },
+    "flux_kontext": {
+        "family": "flux", "effects": ["image-edit", "instruction", "consistency"],
+        "strength": 1.0, "mode": "auto", "target": "loras",
+        "filename": "flux-kontext.safetensors",
+        "source": "https://huggingface.co/black-forest-labs",
+        "note": "FLUX Kontext 指令编辑；IPAdapter 已停更，新工作流优先。",
+    },
+}
+
+for _key, _lora in LORA_DB.items():
+    _lora.setdefault("id", _key)
+
+EFFECT_ALIASES = {
+    "写实": "mmh3_realism_slider", "realism": "mmh3_realism_slider",
+    "动作": "h3_combat_v2", "action": "h3_combat_v2",
+    "打斗": "h3_combat_v2", "combat": "h3_combat_v2",
+    "速度": "h3_speed_slider", "motion": "h3_speed_slider",
+    "运动": "h3_speed_slider", "镜头": "h3_speed_slider",
+    "修复": "h3_motion_repair_v2", "repair": "h3_motion_repair_v2",
+    "turbo": "h3_fl2v_turbo_4step", "4步": "h3_fl2v_turbo_4step",
+    "4-step": "h3_fl2v_turbo_4step", "加速": "h3_turbo_v4",
+    "一致性": "pika_h3_flex_ref2va", "reference": "pika_h3_flex_ref2va",
+    "参考": "pika_h3_flex_ref2va", "编辑": "moss_image_edit",
+    "image-edit": "moss_image_edit", "风格": "h3_dmades_v4",
+    "style": "h3_dmades_v4", "质感": "h3_dmades_v4",
+}
+
+
+def lora_for_effect(effect: str) -> list[dict]:
+    """Resolve an effect keyword (zh/en) or exact LoRA id to specs."""
+    e = (effect or "").strip().lower()
+    if not e:
+        return []
+    if e in LORA_DB:
+        return [dict(LORA_DB[e])]
+    canonical = EFFECT_ALIASES.get(e)
+    if canonical:
+        return [dict(LORA_DB[canonical])]
+    out = []
+    for spec in LORA_DB.values():
+        if any(e == t.lower() or e in t.lower() for t in spec["effects"]):
+            out.append(dict(spec))
+    return out
+
+
+def lora_flag(lora_id: str, *, quant: str | None = None,
+              strength: float | None = None) -> str | None:
+    """Build the Tela `--lora` value: filename:strength:fold|branch."""
+    spec = LORA_DB.get(lora_id)
+    if not spec:
+        return None
+    q = (quant or "").lower()
+    low_bit = ("int4" in q or "nvfp4" in q or "w4a8" in q)
+    mode = spec["mode"]
+    # Tela golden rule: 4-bit checkpoints keep LoRAs as a separate low-bit branch,
+    # even for adapters whose default is :fold on INT8/BF16.
+    if low_bit:
+        mode = "branch"
+    elif mode == "auto":
+        mode = "fold"
+    st = spec["strength"] if strength is None else strength
+    return f"{spec['filename']}:{st}:{mode}"
+
 
 TELA_SM = {"75", "86", "89", "120", "121"}
 TASK_ALIASES = {

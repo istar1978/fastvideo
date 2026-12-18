@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -68,7 +69,10 @@ def register_remote(remote: Remote) -> dict:
 
 
 def download_models(plan: dict, args, remote: Remote | None) -> list[dict]:
+    """Download via a reachable mirror. Never overwrites (CLI resume semantics)."""
     results = []
+    endpoint = {"hf-mirror": "https://hf-mirror.com", "hf": "https://huggingface.co"}.get(
+        args.source, "https://hf-mirror.com")
     for it in plan.get("items", []):
         src = it.get("source_url", "")
         if "huggingface.co" not in src:
@@ -77,9 +81,14 @@ def download_models(plan: dict, args, remote: Remote | None) -> list[dict]:
             continue
         repo = "/".join(src.rstrip("/").split("/")[-2:])
         root = "$COMFYUI_MODELS" if it["engine"] == "comfyui" else "$TELA_MODELS"
-        filename = str(it["target_path"]).rsplit("/", 1)[-1]
-        command = (f"huggingface-cli download {repo} --include '{filename}' "
-                   f"--local-dir {root} --resume-download")
+        # target_path looks like "$MODELS/diffusion_models/foo.safetensors"
+        tail = str(it["target_path"]).split("/MODELS/", 1)[-1]
+        rel = "/".join(tail.split("/")[-2:])
+        prefix = f"HF_ENDPOINT={endpoint} " if args.source == "hf-mirror" else ""
+        # `hf` replaces the deprecated `huggingface-cli` in huggingface_hub >= 1.x.
+        cli = "hf" if shutil.which("hf") else "huggingface-cli"
+        command = (f"{prefix}{cli} download {repo} --include '{rel}' "
+                   f"--local-dir {root}")
         if remote is not None:
             r = remote.run(command, timeout=60 * 60 * 6)
         else:
@@ -101,6 +110,8 @@ def main() -> int:
     ap.add_argument("--key-path")
     ap.add_argument("--download-models", action="store_true",
                     help="also download multi-GB model files (requires --apply)")
+    ap.add_argument("--source", choices=["hf-mirror", "hf"], default="hf-mirror",
+                    help="download mirror (default hf-mirror; huggingface.co is often blocked)")
     ap.add_argument("--install-tela", action="store_true",
                     help="run Tela official install.sh (requires --apply)")
     args = ap.parse_args()

@@ -104,3 +104,43 @@ tela serve --listen 127.0.0.1:8765 --api-key "$TELA_API_KEY"
 ## 7. serve HTTP
 
 OpenAI 兼容 `/v1/*`，热 Qwen3-VL KV prefix cache。已知端点 `/v1/images/edits`（Ideogram 掩码编辑/img2img）；其余 render/upscale 任务经 `/v1/*` 暴露，具体 schema 以本地 `docs/cli.md` 与 `/openapi.json` 为准。`tela serve` 不会在 HTTP 请求时下载远程模型。
+
+## 8. 进阶 flags（README 一手资料，构造命令时可用）
+
+**LoRA / 微调**：`--lora <file[:strength[:fold|branch|ref]]|none>`（可重复）。
+- `INT8/BF16` checkpoint 用 `:1.0:fold`；`INT4/NVFP4` 用 `:1.0:branch`。
+- 多 LoRA 可叠加，例如 `--lora pika_h3_flex_ref2va_v1_bf16.safetensors:1.0:fold --lora MMH3-RealismSlider-V1.safetensors:1.0:fold`。
+- `:ref` = 参考行分支；`--lora none` 清空（串接超分时避免继承 LoRA）。
+- 效果词→文件解析见 `references/model-catalog.md` 第 8 节与 `scripts/lib/models.py:LORA_DB`。
+
+**ControlNet**：`--controlnet <file[:strength[:start[:end]]]|off|none>` + `--control <image|video|off|none>`；
+裸文件名从 `model_patches/` 解析，默认 `:1.0:0.0:1.0`。例：
+```bash
+tela render --quant dit=int8 --quant text=int8 --vram-budget 13.5gb \
+  --controlnet minimax_h3_fun_controlnet_union_2.0_pruned_int8_convrot.safetensors:1.0:0.0:1.0 \
+  --control /abs/depth_guide.mp4 --ref /abs/character_sheet.png --frames 73 --size 640x1120 \
+  --prompt @prompt.txt -o out_controlnet.mp4
+```
+
+**小编码器 + Plato Key**：`--text-encoder Qwen3-VL-2B-Instruct` + `--plato-key <file>`（裸名从 `plato_keys/` 解析）。可把 32B 编码质量压到 2B/4B/8B 显存，41–81MB affine key。自校准：`python3 tools/calibrate_plato_key.py --source Qwen/Qwen3-VL-4B-Instruct --target Qwen/Qwen3-VL-32B-Instruct --prompts-file prompts.txt --capture-token0-sink -o my_4b_plato_key.safetensors`。
+
+**采样 / 调度**：`--sampler euler|lcm|piflow`、`--steps N` 与 `--knots csv` **互斥**；4-step 示例 `--sampler lcm --knots 1.0,0.972973,0.923077,0.8,0.571429,0.333333,0.0`；pi-H3 用 `--sampler piflow --steps 4 --shift 12/3` 并可加 `--dwd-adapter` 绕开 2.4B 视频 VAE。
+
+**注意力 / 缓存**：`--spark on|off`、`--spark-topk 0.15`、`--spark-warmup 0.12`、`--step-cache liteca|tea`、`--step-cache-thresh 0.30`、`--spectral off|on|speed[:w@i,...]`、`--encode-cache off`。长视频 `--window-frames 141` + `--window-blend average|pin|warmup:4:5`。
+
+**参考图 modifier**：`--ref path[:Mmp][:w<spec>][:prompt]`；`0.92mp` 限像素，`w0` / `w0-2` / `w0,2` 指定参考行角色；`:prompt` 只取构图不求风格。
+
+** latent 超分**：`--latent-upscaler upsampler.safetensors:x2`（TaoMate-RefVSR），从 checkpoint 自动识别；常与 `--canvas clip.mp4 --ref sheet.png:0.92mp` 配合。
+
+**其他**：`--first-frame`、`--image-vae auto`、`--metadata embed|sidecar|none`、`--video-codec libx264|h264_nvenc|auto`、`--offline`（禁远程下载）。
+
+## 9. 模型查找顺序（与 README 对齐）
+
+1. `--models <dir>`（严格单根，禁用 fallback）
+2. `$TELA_MODELS`（默认 `~/.tela/models`，**唯一写入目标**）
+3. `$COMFYUI_MODELS`（只读 fallback）
+4. **HF Hub 缓存**：`$HF_HUB_CACHE` / `$HF_HOME/hub` / `~/.cache/huggingface/hub`
+5. 显式绝对路径直接加载
+
+预期子目录：`diffusion_models/`、`text_encoders/`、`vae/`、`loras/`、`model_patches/`、`plato_keys/`、`refmods/`、`latent_upscale_models/`。
+模型 flag 支持 `hf://owner/repo@rev/path` 与 Civitai URL，下载一次进 `<models>/<folder>/` 并缓存。

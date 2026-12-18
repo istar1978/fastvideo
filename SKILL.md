@@ -1,6 +1,6 @@
 ---
 name: av-studio
-version: 0.1.0
+version: 0.2.0
 description: |
   端到端的「本地专业音视频制片」编排 skill。把一句话需求变成一条成片：用本机/内网 GPU 上的
   Tela（单二进制 MiniMax-H3 / Ideogram / RelayVSR 推理）与 ComfyUI（Wan 2.2 / LTX-2.5 /
@@ -11,9 +11,12 @@ description: |
   内容平台热点。探测本地与内网 192.168.1.19。
   Use when asked to 做视频/短片/短剧/广告片/宣传片、视频生成、角色设计、人物设定、
   道具设计、场景设计、IP 一致性、分镜、故事脚本、剧本、影片风格、调色、镜头感、
-  剪辑、配音、配乐、字幕、视频超分、4K、超分辨率，或提到 Tela / ComfyUI / MiniMax H3 /
+  剪辑、配音、配乐、字幕、视频超分、4K、超分辨率、**微调/LoRA 效果（写实、动作、turbo、
+  角色一致性、风格化）**、**下载模型（hf-mirror / ModelScope）**，或提到 Tela / ComfyUI /
+  MiniMax H3 / Ideogram 4.6 / Viggle / FastH3 / pi-H3 / ControlNet / Plato Key /
   Wan 2.2 / LTX-2.5 / FLUX / SeedVR2 / RelayVSR / ACE-Step，以及 video production,
-  storyboard, look development, A/V editing, super-resolution, character consistency。
+  storyboard, look development, A/V editing, super-resolution, character consistency,
+  LoRA, fine-tune, download model, hf-mirror, ModelScope。
   即使没说「skill」「pipeline」也要触发。
 allowed-tools:
   - Read
@@ -70,6 +73,8 @@ ffmpeg、Tela/ComfyUI 是否已装、模型根目录，以及内网 192.168.1.19
 | 剪辑/合成/配音/配乐/字幕 | `references/tasks/06-av-editing.md` | `edit_assemble.py`（ffmpeg）、ACE-Step 1.5 / MMAudio |
 | 超分/4K/修复 H3 闪烁 | `references/tasks/07-super-resolution.md` | Tela `--upscaler`、SeedVR2 / RelayVSR / ReCaVSR |
 | 检测设备/部署/最新热点/有什么新模型 | `references/tasks/08-trends-and-deploy.md` | `detect_env.py`、`select_models.py`、`deploy.py`、`trend_fetch.py` |
+| 微调效果/LoRA（写实、动作、turbo、一致性、风格化）/换 checkpoint 家族 | `references/tasks/09-fine-tunes-and-downloads.md` | `LORA_DB`、`tela_run.py --lora-effect`、`fetch_model.py` |
+| 下载模型/镜像/hf-mirror/ModelScope/找不到权重 | `references/tasks/09-fine-tunes-and-downloads.md` | `fetch_model.py --probe/--list/--execute` |
 
 **组合意图**：按上表多路由叠加，但 00 拆解永远是第一步；所有下游步骤都读同一个 `manifest.json`。
 
@@ -116,6 +121,9 @@ brief → [00 拆解] → manifest.json + shot-list.csv
 6. **热点仅作建议** — 不因一份热点摘要就替换进行中项目已 pin 的模型。
 7. **资源安全** — 下载前检查磁盘 ≥1.5× 体积；断点续传 + sha256；绝不覆盖已有模型。
 8. **远端如实** — SSH 不可达就说「仅建议」；绝不谎报部署成功。
+9. **镜像优先** — `huggingface.co` 实测被阻断；下载默认 `hf-mirror.com`，备选 `www.modelscope.cn`，
+   先 `--probe` 再下；绝不默认直连 HF。
+10. **精度匹配 LoRA** — INT8/BF16 用 `:fold`，INT4/NVFP4/W4A8 用 `:branch`；`--steps` 与 `--knots` 互斥。
 
 ---
 
@@ -132,4 +140,6 @@ brief → [00 拆解] → manifest.json + shot-list.csv
 | `references/trends.md` | 抓热点、配源注册表、缓存策略时 |
 | `references/qa.md` | 每阶段出口质量门 |
 | `references/tasks/*.md` | 命中第 1 节路由时 |
+| `references/downloads.md` | 下载模型、选镜像、查 repo 映射、落盘路径时 |
+| `references/model-catalog.md` 第 7–9 节 | 选 Tela 扩展模型、查微调效果、查镜像时 |
 | `assets/project-template/*`、`templates/*` | 初始化项目、写分镜/镜头卡时 |

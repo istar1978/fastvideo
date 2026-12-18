@@ -82,3 +82,51 @@ Wan 2.2 参数：帧数取 `4n+1`（81 帧≈5s）；关 lightning LoRA 时 20 �
 | 不在美/欧/英/韩、追画质 | MiniMax H3 | 地域条款 + 署名 + $20M 门槛 |
 | 小显存 | FLUX 3 Klein INT8、Wan 2.2 GGUF、SeedVR2 3B Int8、ReCaVSR | — |
 | Tela 全栈 | INT4/W4A8 | BUSL-1.1：<$1M 免费，禁止托管 API |
+
+## 7. Tela 扩展模型（据 sfumato-ai/tela README 一手资料）
+
+Tela 单二进制实际支持的远不止 INT4 一个 checkpoint。按引擎名选择：
+
+| 家族 / checkpoint 关键词 | 任务 | 显存 | 说明 |
+|---|---|---|---|
+| `MiniMax-H3-INT4` / `INT4-W4A8` | T2V/I2V/ref2V/V2V/长视频 | 3GB 起（11.8GB 权重） | 通用 W4A8，34–43% 省显存；全 Hessian HSVDQuant + Hadamard-GPTQ |
+| `MiniMax-H3-NVFP4` | 同上 | 6GB 起（12.8GB） | **仅 Blackwell sm_120/121**；配 `--quant attn=fp4` |
+| `Ref2VA`（`minimax_h3_ref2va_pruned_int8_convrot`） | T2V/I2V/多参考/配音 | 3GB 起 | 主力；`--audio forced\|generate` 视频+立体声同步 |
+| `FL2VA`（`minimax_h3_hybrid_fl2va_ref2va_b25`） | 首尾帧生视频 | 6GB 起 | 配 4-step turbo LoRA 最快 |
+| `MiniMax-H3-Image`（`minimax_h3_image_pruned_int8_convrot`） | T2I/编辑 | 3GB 起 | 可串 `--upscaler relayvsr` 到 2K |
+| `FastH3-Omni`（FastVideo） | T2V/I2V/ref2V/长视频 | 6GB 起 | 蒸馏全模态 |
+| `pi-H3` / PiFlow | T2V/I2V/ref2V | 6GB 起 | `--dwd-adapter` 走 544 张量 DWD，**省掉 2.4B 视频 VAE**；`--sampler piflow --steps 4 --shift 12/3` |
+| `Viggle-Remake-INT4/NVFP4` | T2V/I2V/ref2V/V2V | 3/6GB 起 | 同引擎的 Viggle 权重 |
+| `Ideogram-4.6-dev`（int8_convrot / bf16） | T2I/排版/多参考编辑 | 3GB 起 | `--snapback` 零掩码换装；`--canvas/--mask/--denoise` 原生 inpaint；BF16 用 `--quant dit=bf16` |
+| `RelayVSR` / `RelayVSR-x4` | 视频超分 ×2/×4 | 3GB 起 | 1 步关键帧 INT8-ConvRot Wan2.2-5B；专治 H3 闪烁 |
+| `SeedVR2` / `SeedVR2-7B` | 视频超分 ×2 | 3/16GB | 3D shifted-window NaDiT + CIELAB 色彩匹配 |
+| `TaoMate-RefVSR`（`upsampler.safetensors:x2`） | 参考引导 2K 超分 | 12GB | `--latent-upscaler`，从 checkpoint 自动识别；rank-128 Ref2VA LoRA |
+| `MiniMax-H3 Fun ControlNet-Union v2` | Depth/Pose/Canny 控制 | — | 放 `model_patches/`；`--controlnet <file>:1.0:0.0:1.0 --control <img\|video>` |
+| `Qwen3-VL 2B/4B/8B/32B` + Plato Key | 文本编码 | 2.5–3GB | `--text-encoder` + `--plato-key` 可把 32B 编码质量压到 2B 显存 |
+
+模型查找顺序：`$TELA_MODELS` → `$COMFYUI_MODELS`（只读）→ HF Hub 缓存（`$HF_HUB_CACHE` / `$HF_HOME/hub` / `~/.cache/huggingface/hub`）。子目录：`diffusion_models/`、`text_encoders/`、`vae/`、`loras/`、`model_patches/`、`refmods/`、`plato_keys/`、`latent_upscale_models/`。
+
+## 8. 微调 / LoRA 效果库
+
+Tela 用 `--lora <file>[:strength[:fold|branch|ref]]` 挂载微调。规则：`fold` 用于 INT8/BF16（权重折进基座）；`branch` 用于 INT4/NVFP4（保留独立低位分支）。`scripts/lib/models.py` 的 `LORA_DB` 给出强度与模式，`lora_for_effect()` 支持中英文效果词解析。
+
+| 效果词（中/英） | LoRA | 用途 | 默认强度 |
+|---|---|---|---|
+| 写实 / realism / photographic | `MMH3-RealismSlider-V1` | 写实度滑杆 | 0.8 |
+| 动作 / 打斗 / action / combat | `H3_Combat_V2` | 动作戏 | 0.7 |
+| 速度 / 镜头 / motion / speed | `H3_speed_slider_1.1` | 运镜与运动幅度 | 0.8 |
+| 修复 / repair / artifact-fix | `Motion_Repair_V2` | 运动伪影修复 | 0.6 |
+| turbo / 4步 / 4-step | `minimax_h3_fl2v_turbo_4step_v1.2` | 首尾帧 4 步出片 | 1.0 |
+| 加速 / distill | `minimax_h3_turbo_v4_step600_ema` | 通用蒸馏提速 | 1.0 |
+| 一致性 / 参考 / reference | `pika_h3_flex_ref2va_v1_bf16` | 多参考融合、角色一致 | 1.0 |
+| 编辑 / image-edit | `moss_image_edit_lora_rank_64_bf16` | 指令编辑 | 0.8 |
+| 风格 / 质感 / style | `minimax_h3_dmad_full_dareties_v4` | 风格化增强 | 0.6 |
+| 4步 / decoder-free | `pi_h3_1_5_4step_adapter` | pi-H3 DWD，省 VAE | 1.0 |
+| Wan 4步 | `wan2.2_lightning_4step` | Wan 2.2 4-step | 1.0 |
+| FLUX 编辑 | `flux-kontext` | 指令编辑（取代 IPAdapter） | 1.0 |
+
+> 本机（192.168.1.19）已发现：`H3_speed_slider_1.1`、`H3_Combat_V2`、`Motion_Repair_V2`、`minimax_h3_fl2v_turbo_4step_v1.2`、`minimax_h3_turbo_v4_step600_ema`、`minimax_h3_dmad_full_dareties_v4`、`moss_image_edit_lora_rank_64_bf16` —— 无需重复下载。
+
+## 9. 模型下载镜像
+
+`huggingface.co` 在境内常被阻断；`hf-mirror.com` 与 `www.modelscope.cn` 实测本机与远端均可达（HTTP 200）。下载器 `scripts/fetch_model.py` 默认走 hf-mirror，可切 ModelScope。详见 `references/downloads.md`。

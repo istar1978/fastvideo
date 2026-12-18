@@ -12,6 +12,9 @@ A Claude Code skill that turns a one-line brief into a finished film, entirely o
 - **A/V editing** — ffmpeg timeline assembly; dubbing (MMAudio / `--dub`), music (ACE-Step 1.5), subtitles, loudness norm.
 - **Super-resolution** — RelayVSR (H3 flicker), SeedVR2, ReCaVSR, LTX-2.5 Tiled Fusion (4K/8K).
 - **Environment awareness** — detect GPU/CUDA/RAM/disk, recommend or (with approval) deploy the right models.
+- **Fine-tunes / LoRAs** — 12 effects (realism, action, turbo 4-step, consistency, style) resolved from zh/en keywords; INT8→`:fold`, INT4→`:branch`.
+- **Mirror downloader** — `hf-mirror.com` / `ModelScope` (huggingface.co is blocked in CN); resumable, sha256-verified, never overwrites.
+- **Extended Tela families** — Ref2VA / FL2VA / H3-Image / FastH3-Omni / pi-H3 / Viggle-Remake / Ideogram 4.6 / ControlNet / Plato Keys / TaoMate-RefVSR.
 
 ## Install
 
