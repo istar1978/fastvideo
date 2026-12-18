@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "id": "style_001",
+  "name": "默认风格",
+  "prompt_suffix": "",
+  "negative": "",
+  "controlnet": null,
+  "ref_images": [],
+  "lut": null,
+  "color_notes": ""
+}

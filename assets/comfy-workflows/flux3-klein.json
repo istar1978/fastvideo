@@ -1,0 +1,15 @@
+{
+  "_meta": {
+    "name": "FLUX 3 Image Klein T2I",
+    "note": "起点模板：API 格式。模型文件名/type 需按本机 /object_info 与实际模型卡校正；先跑 comfy_run.py --check。",
+    "license": "FLUX Kommunity License v1.0 (revenue < $5M free)"
+  },
+  "1": {"class_type": "UNETLoader", "inputs": {"unet_name": "flux3_klein_int8.safetensors", "weight_dtype": "default"}},
+  "2": {"class_type": "CLIPLoader", "inputs": {"clip_name": "qwen3vl_4b.safetensors", "type": "flux"}},
+  "3": {"class_type": "VAELoader", "inputs": {"vae_name": "flux2-vae.safetensors"}},
+  "4": {"class_type": "CLIPTextEncode", "inputs": {"text": "a calico cat peeking from behind a coffee cup, neon-lit rainy night, 35mm", "clip": ["2", 0]}},
+  "5": {"class_type": "EmptyLatentImage", "inputs": {"width": 1024, "height": 1024, "batch_size": 1}},
+  "6": {"class_type": "KSampler", "inputs": {"model": ["1", 0], "seed": 42, "steps": 16, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple", "positive": ["4", 0], "negative": ["4", 0], "latent_image": ["5", 0], "denoise": 1.0}},
+  "7": {"class_type": "VAEDecode", "inputs": {"samples": ["6", 0], "vae": ["3", 0]}},
+  "8": {"class_type": "SaveImage", "inputs": {"images": ["7", 0], "filename_prefix": "avstudio_flux3"}}
+}

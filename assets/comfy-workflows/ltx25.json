@@ -1,0 +1,15 @@
+{
+  "_meta": {
+    "name": "LTX-2.5 T2V with native audio",
+    "note": "起点模板：LTX-2.5 原生音画同步 / 多镜头。需用官方 LTXVideo 节点包与 Gemma 编码器；先跑 comfy_run.py --check。",
+    "license": "LTX-2.x Community (revenue < $10M free)"
+  },
+  "1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "ltx-2.5-22b-dev.safetensors"}},
+  "2": {"class_type": "CLIPTextEncode", "inputs": {"text": "a barista pours latte art, camera slowly pushes in, café ambience", "clip": ["1", 1]}},
+  "3": {"class_type": "CLIPTextEncode", "inputs": {"text": "low quality, jitter, watermark", "clip": ["1", 1]}},
+  "4": {"class_type": "EmptyLatentImage", "inputs": {"width": 768, "height": 448, "batch_size": 121}},
+  "5": {"class_type": "KSampler", "inputs": {"model": ["1", 0], "seed": 42, "steps": 8, "cfg": 2.0, "sampler_name": "euler", "scheduler": "simple", "positive": ["2", 0], "negative": ["3", 0], "latent_image": ["4", 0], "denoise": 1.0}},
+  "6": {"class_type": "VAEDecode", "inputs": {"samples": ["5", 0], "vae": ["1", 2]}},
+  "7": {"class_type": "CreateVideo", "inputs": {"images": ["6", 0], "fps": 24}},
+  "8": {"class_type": "SaveVideo", "inputs": {"video": ["7", 0], "filename_prefix": "avstudio_ltx25"}}
+}

@@ -1,0 +1,11 @@
+{
+  "_meta": {
+    "name": "Video super-resolution switchboard",
+    "note": "起点模板：按显存与来源切换超分节点。H3 闪烁→RelayVSR；8GB→ReCaVSR；通用→SeedVR2；许可安全→KandinskySR；4K/8K→LTX Tiled Fusion。comfy_run.py --set 可替换节点与参数。",
+    "license": "varies by selected model"
+  },
+  "1": {"class_type": "LoadVideo", "inputs": {"video": "input_clip.mp4"}},
+  "2": {"class_type": "SeedVR2VideoUpscaler", "inputs": {"images": ["1", 0], "model": "seedvr2_3b_int8_convrot.safetensors", "vae": "ema_vae_fp16.safetensors", "resolution": 1080, "batch_size": 5, "seed": 42, "color_correction": "lab"}},
+  "3": {"class_type": "CreateVideo", "inputs": {"images": ["2", 0], "fps": 24, "audio": ["1", 1]}},
+  "4": {"class_type": "SaveVideo", "inputs": {"video": ["3", 0], "filename_prefix": "avstudio_sr"}}
+}

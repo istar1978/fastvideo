@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "id": "proj_template",
+  "logline": "",
+  "duration_sec": 30,
+  "aspect": "16:9",
+  "resolution": "1920x1080",
+  "fps": 24,
+  "language": "zh",
+  "commercial": false,
+  "delivery": { "format": "mp4", "codec": "h264", "lufs": -14 },
+  "style_id": "style_001",
+  "ip_assets": [],
+  "shots": [],
+  "audio": { "music": null, "voice": null, "sfx": [], "target_lufs": -14 },
+  "created_at": ""
+}

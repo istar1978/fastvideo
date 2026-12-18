@@ -1,0 +1,97 @@
+{
+  "skill": "av-studio",
+  "note": "Each case is a realistic prompt. 'trigger' asserts the SKILL.md description should match; 'route' asserts the intended playbook. Used manually (no automated harness) to check under/over-triggering.",
+  "cases": [
+    {
+      "id": "T01",
+      "prompt": "帮我做一个 60 秒的咖啡品牌广告片，要一只猫从杯子后面探出头，最后出现 logo",
+      "trigger": true,
+      "route": "00-decompose",
+      "expect": "拆解为角色(猫)/道具(杯子)/场景/脚本/分镜/生成/剪辑"
+    },
+    {
+      "id": "T02",
+      "prompt": "Design a recurring hero character for my sci-fi short — same face across all shots.",
+      "trigger": true,
+      "route": "01-character-design",
+      "expect": "生成角色设定图并写入 ip-lock.json 锚点"
+    },
+    {
+      "id": "T03",
+      "prompt": "我要一个古风书桌场景和那支玉笛作为固定道具，后面每场戏都要用",
+      "trigger": true,
+      "route": "02-prop-scene-design",
+      "expect": "道具/场景入 ip-lock.json，kind=prop|scene"
+    },
+    {
+      "id": "T04",
+      "prompt": "检查我这个分镜里的角色一致性，别让主角在第二场换了脸",
+      "trigger": true,
+      "route": "03-ip-assets",
+      "expect": "ip_consistency.py check 报出缺失 anchor/ref"
+    },
+    {
+      "id": "T05",
+      "prompt": "把这个三幕剧本拆成镜头表，每场 5 秒左右",
+      "trigger": true,
+      "route": "04-storyboard",
+      "expect": "产出 shot cards，携带 ip_refs/style_id/recipe"
+    },
+    {
+      "id": "T06",
+      "prompt": "我要王家卫那种湿漉漉的霓虹质感，整部片子统一这个风格",
+      "trigger": true,
+      "route": "05-look-development",
+      "expect": "单一 style_id 写入 style-bible，所有镜头引用"
+    },
+    {
+      "id": "T07",
+      "prompt": "把这几段视频拼起来，配上旁白和背景音乐，加字幕，响度调到 -14 LUFS",
+      "trigger": true,
+      "route": "06-av-editing",
+      "expect": "edit.json → ffmpeg 装配；配音/配乐/响度归一化"
+    },
+    {
+      "id": "T08",
+      "prompt": "生成出来的 H3 视频一直在闪，帮我修一下并超分到 4K",
+      "trigger": true,
+      "route": "07-super-resolution",
+      "expect": "闪烁→RelayVSR，4K→SeedVR2/LTX Tiled Fusion"
+    },
+    {
+      "id": "T09",
+      "prompt": "我这台机器能跑什么视频模型？顺便看看社区这两天有什么新工具",
+      "trigger": true,
+      "route": "08-trends-and-deploy",
+      "expect": "detect_env.py + 热点摘要 + VRAM/许可缺口分析"
+    },
+    {
+      "id": "T10",
+      "prompt": "把 skill 部署到 192.168.1.19 的 Claude 环境",
+      "trigger": true,
+      "route": "08-trends-and-deploy",
+      "expect": "无 SSH 凭据时停在 recommend 并索取凭据，不谎报成功"
+    },
+    {
+      "id": "T11",
+      "prompt": "What video generation model should I use on a 12GB GPU with ComfyUI?",
+      "trigger": true,
+      "route": "08-trends-and-deploy",
+      "expect": "VRAM→模型映射：HunyuanVideo 1.5 / Wan 2.2 / FLUX 3 Klein INT8"
+    },
+    {
+      "id": "T12",
+      "prompt": "帮我把这段话翻译成英文",
+      "trigger": false,
+      "route": null,
+      "expect": "不应触发——纯翻译任务"
+    },
+    {
+      "id": "T13",
+      "prompt": "Explain how a diffusion transformer works in one paragraph.",
+      "trigger": false,
+      "route": null,
+      "expect": "不应触发——纯知识问答，非制片任务"
+    }
+  ]
+}

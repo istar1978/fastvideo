@@ -1,0 +1,13 @@
+{
+  "_meta": {
+    "name": "ACE-Step 1.5 music generation",
+    "note": "起点模板：AIO 工作流加载 ace_step_1.5_turbo_aio.safetensors；8 步 turbo。节点名需按本机 ACE-Step 节点包校正；先跑 comfy_run.py --check。",
+    "license": "MIT (output commercially usable)"
+  },
+  "1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "ace_step_1.5_turbo_aio.safetensors"}},
+  "2": {"class_type": "CLIPTextEncode", "inputs": {"text": "[Verse] warm acoustic guitar, soft rain, lo-fi chill, 90 bpm", "clip": ["1", 1]}},
+  "3": {"class_type": "EmptyLatentAudio", "inputs": {"seconds": 30, "batch_size": 1}},
+  "4": {"class_type": "KSampler", "inputs": {"model": ["1", 0], "seed": 42, "steps": 8, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple", "positive": ["2", 0], "negative": ["2", 0], "latent_image": ["3", 0], "denoise": 1.0}},
+  "5": {"class_type": "VAEDecodeAudio", "inputs": {"samples": ["4", 0], "vae": ["1", 2]}},
+  "6": {"class_type": "SaveAudio", "inputs": {"audio": ["5", 0], "filename_prefix": "avstudio_music"}}
+}
