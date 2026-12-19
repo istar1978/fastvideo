@@ -154,6 +154,12 @@ def cmd_add_shot(args) -> int:
         "prompt": args.prompt,
         "engine_hint": args.engine or "auto",
         "status": "planned",
+        "action": args.action or "",
+        "start_state": args.start_state or "",
+        "end_state": args.end_state or "",
+        "negative": args.negative or "",
+        "chain": bool(args.chain),
+        "reanchor": bool(args.reanchor),
     }
     m.setdefault("shots", []).append(shot)
     write_json_atomic(root / "manifest.json", m)
@@ -172,6 +178,7 @@ def cmd_update_style(args) -> int:
                "name": args.name or st.get("name", ""),
                "prompt_suffix": args.suffix or st.get("prompt_suffix", ""),
                "negative": args.negative or st.get("negative", ""),
+               "style_lock_negative": getattr(args, "style_lock_negative", None) or st.get("style_lock_negative", ""),
                "controlnet": args.controlnet or st.get("controlnet"),
                "lut": args.lut or st.get("lut")})
     write_json_atomic(root / "style.json", st)
@@ -239,6 +246,12 @@ def main() -> int:
     p.add_argument("--recipe", default="")
     p.add_argument("--engine")
     p.add_argument("--style-id")
+    p.add_argument("--action", default="")
+    p.add_argument("--start-state", default="")
+    p.add_argument("--end-state", default="")
+    p.add_argument("--negative", default="")
+    p.add_argument("--chain", action="store_true")
+    p.add_argument("--reanchor", action="store_true")
     p.set_defaults(fn=cmd_add_shot)
 
     p = sub.add_parser("update-style")
@@ -247,6 +260,7 @@ def main() -> int:
     p.add_argument("--name")
     p.add_argument("--suffix")
     p.add_argument("--negative")
+    p.add_argument("--style-lock-negative")
     p.add_argument("--controlnet")
     p.add_argument("--lut")
     p.set_defaults(fn=cmd_update_style)

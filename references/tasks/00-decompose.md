@@ -23,6 +23,10 @@
 5. 估算依赖与成本：用 `select_models.py`（读 env + 可选 manifest）给出模型/下载体积/磁盘可行性；
    **只出计划，不下载**。
 6. `python3 {baseDir}/scripts/project.py validate --dir <project>` 确认骨架合法。
+7. **长片计划（>15s / 多镜头）必读 `references/long-video-playbook.md`**：规划好
+   - 风格块（style.json）与角色块（ip-lock anchor）——后续逐镜逐字复用；
+   - 一镜一拍、4–8s 分镜；关键帧先行；双锚定与每 2–3 段重锚定；
+   - 逐段 QA（`qa_video.py` / `prompt_lint.py`）与重生成预算（≤10%）。
 
 ## Engine / flags
 本阶段不生成；只用 `project.py` 与 `select_models.py`。

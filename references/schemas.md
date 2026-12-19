@@ -38,7 +38,13 @@
       "recipe": "establishing",
       "prompt": "close-up, ...",
       "engine_hint": "tela",
-      "status": "planned"
+      "status": "planned",
+      "action": "one single action beat",
+      "start_state": "entry state of the shot",
+      "end_state": "exit state of the shot",
+      "negative": "extra fingers, morphing",
+      "chain": false,
+      "reanchor": false
     }
   ],
   "audio": { "music": null, "voice": null, "sfx": [], "target_lufs": -14 },
@@ -82,6 +88,7 @@
   "name": "霓虹雨夜",
   "prompt_suffix": "neon-lit rainy night, teal and magenta practicals, shallow depth of field, 35mm anamorphic",
   "negative": "flat lighting, daylight, oversaturated skin",
+  "style_lock_negative": "anime, cartoon, illustration, cel shading",
   "controlnet": "depth",
   "ref_images": ["assets/style/ref_neon.jpg"],
   "lut": null,

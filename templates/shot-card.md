@@ -5,8 +5,12 @@
 - **style_id**：`{style_id}`　（全片唯一）
 - **recipe**：{establishing / dialogue / reveal / action / reaction / transition / product / talking-head}
 - **engine**：{tela | comfyui | ffmpeg}
+- **action**：{单一动作节拍}
+- **start_state**：{入口状态} → **end_state**：{出口状态}
+- **chain / reanchor**：{false / false}（chain 连续 ≤2 段，超限 reanchor）
+- **negative**：{extra fingers, morphing, flickering}
 
-## Prompt（英文，逐行按切点）
+## Prompt（英文，逐行按切点；角色块最前，风格块逐字拼接）
 ```
 {prompt}
 ```

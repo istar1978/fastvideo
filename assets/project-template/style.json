@@ -4,6 +4,7 @@
   "name": "默认风格",
   "prompt_suffix": "",
   "negative": "",
+  "style_lock_negative": "",
   "controlnet": null,
   "ref_images": [],
   "lut": null,

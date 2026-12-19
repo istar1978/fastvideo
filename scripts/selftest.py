@@ -146,6 +146,34 @@ def main() -> int:
     check("strict anchor 缺失被拦",
           len(ip_consistency_errors(strict_bad, lock_ok, strict_anchor=True)) > 0)
 
+    print("[7] Prompt lint 与 QA 判定")
+    from prompt_lint import lint
+    from qa_video import verdict
+
+    style = {"id": "s1", "prompt_suffix": "hand-painted animation, warm", "style_lock_negative": "photorealistic"}
+    lock = {"assets": {"cat": {"anchor_phrase": "an orange tabby", "seed": 42}}}
+    ok_shot = {"id": "a", "duration_sec": 5, "ip_refs": ["cat"],
+               "prompt": "an orange tabby, hand-painted animation, warm, holds a fish"}
+    ok_man = {"id": "p", "shots": [ok_shot]}
+    e, w = lint(ok_man, style, lock, None, 8.0, 3.0)
+    check("合规 shot 无 error", e == [], str(e))
+    bad_style = {"id": "p", "shots": [{"id": "a", "duration_sec": 5, "ip_refs": ["cat"], "prompt": "an orange tabby"}]}
+    e, _ = lint(bad_style, style, lock, None, 8.0, 3.0)
+    check("缺风格块被拦", any("style block" in x for x in e), str(e))
+    e, w = lint({"shots": [{"id": "a", "duration_sec": 15, "ip_refs": ["cat"],
+                            "prompt": "an orange tabby, hand-painted animation, warm then salt then fry"}]},
+                style, lock, None, 8.0, 3.0)
+    check("过长镜头告警", any("duration" in x for x in w), str(w))
+    check("多动作连接词告警", any("multi-beat" in x for x in w), str(w))
+    e, w = lint({"shots": [{"id": f"c{i}", "duration_sec": 5, "ip_refs": ["cat"], "chain": True,
+                            "prompt": "an orange tabby, hand-painted animation, warm"} for i in range(4)]},
+                style, lock, None, 8.0, 3.0)
+    check("chain>3 被拦", any("chain run" in x for x in e), str(e))
+    st, iss = verdict({"flicker_std": 3.0, "freezes": [], "black_frame_count": 0, "jump_spikes": []}, False)
+    check("闪烁超阈值判 warn", st == "warn", str(iss))
+    st, _ = verdict({"flicker_std": 1.0, "freezes": [], "black_frame_count": 0, "jump_spikes": []}, False)
+    check("正常片段判 ok", st == "ok")
+
     print(f"\n结果: {PASS} passed, {FAIL} failed")
     return 1 if FAIL else 0
 

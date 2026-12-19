@@ -75,6 +75,7 @@ ffmpeg、Tela/ComfyUI 是否已装、模型根目录，以及内网 192.168.1.19
 | 检测设备/部署/最新热点/有什么新模型 | `references/tasks/08-trends-and-deploy.md` | `detect_env.py`、`select_models.py`、`deploy.py`、`trend_fetch.py` |
 | 微调效果/LoRA（写实、动作、turbo、一致性、风格化）/换 checkpoint 家族 | `references/tasks/09-fine-tunes-and-downloads.md` | `LORA_DB`、`tela_run.py --lora-effect`、`fetch_model.py` |
 | 下载模型/镜像/hf-mirror/ModelScope/找不到权重 | `references/tasks/09-fine-tunes-and-downloads.md` | `fetch_model.py --probe/--list/--execute` |
+| 长片/多镜头一致性差、风格漂移、角色/动物突变、动作失真、闪烁/接缝/卡帧 | `references/long-video-playbook.md` | `prompt_lint.py`、`qa_video.py`、`ip_consistency.py` |
 
 **组合意图**：按上表多路由叠加，但 00 拆解永远是第一步；所有下游步骤都读同一个 `manifest.json`。
 
@@ -124,6 +125,11 @@ brief → [00 拆解] → manifest.json + shot-list.csv
 9. **镜像优先** — `huggingface.co` 实测被阻断；下载默认 `hf-mirror.com`，备选 `www.modelscope.cn`，
    先 `--probe` 再下；绝不默认直连 HF。
 10. **精度匹配 LoRA** — INT8/BF16 用 `:fold`，INT4/NVFP4/W4A8 用 `:branch`；`--steps` 与 `--knots` 互斥。
+11. **关键帧先行** — 每镜先出静帧关键帧（首帧/可选尾帧）并审核，再动画；问题在静帧阶段改最便宜。
+12. **一镜一拍** — 每镜只放一个动作节拍 + 至多一条运镜；4–8s；复杂动作拆镜，不塞进一条。
+13. **冻结块逐字复用** — `style.json.prompt_suffix`（风格块）与角色 `anchor_phrase`（身份块）逐字进每镜 prompt；负向词分「风格锁 / 缺陷锁」两组各 ≤5 词。
+14. **双锚定 + 重锚定** — 续接时同时给「上一段末帧」+「原始参考」；同一来源链最多连续 2 段（硬上限 3）；跨场景/漂移回母版重锚定。
+15. **逐段 QA** — 生成后跑 `qa_video.py`（闪烁/卡帧/接缝）与 `prompt_lint.py`；超阈值局部返工；同一镜失败 3 次先简化镜头契约。
 
 ---
 
@@ -139,6 +145,7 @@ brief → [00 拆解] → manifest.json + shot-list.csv
 | `references/deployment.md` | 真正部署到 192.168.1.19 时（SSH runbook） |
 | `references/trends.md` | 抓热点、配源注册表、缓存策略时 |
 | `references/qa.md` | 每阶段出口质量门 |
+| `references/long-video-playbook.md` | 长片风格/角色/动作/接缝/闪烁/音频的根因与修复 |
 | `references/tasks/*.md` | 命中第 1 节路由时 |
 | `references/downloads.md` | 下载模型、选镜像、查 repo 映射、落盘路径时 |
 | `references/model-catalog.md` 第 7–9 节 | 选 Tela 扩展模型、查微调效果、查镜像时 |

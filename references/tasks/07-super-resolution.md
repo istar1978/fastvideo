@@ -22,6 +22,12 @@
 3. 低显存：`--vram-budget`、`blocks_to_swap`（SeedVR2 3B 用 16–24）、tiled VAE 512–1024px。
 4. 保音轨/FPS：Tela standalone `--upscaler` 默认保留；ComfyUI SeedVR2 模板用原 fps + audio 重封装。
 5. 颜色：SeedVR2 用 `lab` 颜色匹配；BF16 信息丢失时用 `:quant=bf16` 显式指定。
+6. **补帧与去闪的边界**：
+   - 插帧（RIFE/FILM/GIMM-VFI）是「润滑」不是「治愈」，修不了结构变形（多指/变形）；只平滑卡顿。
+   - 顺序：**先超分后插帧**最稳（反过来逐帧超分会重新引入闪烁）；输出 fps 随倍率同步，保留原音轨用重封装。
+   - RIFE 高频细线（发丝/衣摆）易伪影 → 开 `ensemble=True` 或降倍率；顽固闪烁可串联两次 2x 而非一次 4x。
+   - 残余亮度闪烁用 deflicker（ffmpeg `tmix` 3–5 帧，强度 0.3–0.5）；**结构变形/换脸不能用滤波修**，回退重生成。
+7. **长视频重生成**：单段坏几秒用 LTX Retake / mask 局部重采样 / H3 锚点重绘，不要整条重生成。
 
 ## Engine / flags
 - Tela：`--upscaler relayvsr|relayvsr-x4|seedvr2|seedvr2-7b|<path>[:x2][:quant=bf16][:tile=...]`、

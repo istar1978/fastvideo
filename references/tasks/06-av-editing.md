@@ -25,6 +25,20 @@
    内部用 ffmpeg 生成 filter_complex：concat、音量、ducking、字幕烧录、`loudnorm` 归一化到目标 LUFS、
    套用 `style.json.lut`（若有）。
 5. 输出 `<project>/<edit.output>`（默认 `output/final.mp4`）。
+6. **长片拼接处理（关键）**：
+   - 删重复帧：clip N 尾帧 = clip N+1 首帧时删一帧，避免停顿。
+   - 裁重绘重叠（如 LTX 续写前 17 帧、H3 窗口重叠）后再拼；接缝放场景切换/换气/视线转开，别放句中和大幅动作中段。
+   - 接缝 0.3–0.5s 叠化（比 1s 不明显）；首尾各留 2 帧低运动「静默区」。
+   - 色温/黑场统一（逐镜 RGB 曲线，色温偏差 ±200K）；全片统一调色（同一 LUT）。
+   - 运动模糊一致（真动作别一段糊一段清）。
+7. **音频**：
+   - 统一 CFR：`-fps_mode cfr -r <fps>`，音频 `aresample=async=1`（修渐进漂移，别靠挪音轨）。
+   - 多段环境音/BGM 用**短时等功率交叉淡化** + 重叠房间声；别在两段都含强瞬态处硬切。
+   - 声音桥：新场景环境音在画面切换前起，或上一段台词延续到新画面。
+   - 对话尽量留同一段内；长内容按 <2 分钟分段处理。
+   - 响度统一 `loudnorm` 到目标 LUFS（默认 -14）。
+8. **成片复检**：1/4 速回放找接缝；半速 + 静音各看一遍；**检查导出后的文件**而非时间线预览。
+   `qa_video.py --input <final> --seam-warn`。
 
 ## Engine / flags
 - Tela：`--dub video`、`--audio forced|generate|<path>[:start-end]`、`--extend`（续片）。
