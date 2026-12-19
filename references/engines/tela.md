@@ -64,6 +64,12 @@
 4. **默认 INT8**（`--quant dit=int8 --quant text=int8`），LoRA 模式匹配 checkpoint 精度；4-bit 需 `:branch`。
 5. **尊重几何与非覆盖**：WxH 为 32 的正倍数；已有 `-o` 自动加 `name_00001.ext`，除非 `TELA_OVERWRITE=1`。
 6. **`--steps` 与 `--knots` 互斥**。
+7. **Ideogram 4.6 不要强设 `--vram-budget 8gb`** — 实测 RTX 4060 Ti 16GB 上会卡死（进程存活但 GPU 1%、
+   CPU 几乎不耗时）；去掉该 flag 让引擎自动规划后正常，peak VRAM 12GiB，12 步约 157s
+   （文本编码 62s + DiT 8s + VAE 2s）。小显存机器再用 `--vram-budget 3gb/8gb`。
+8. **绝不并发跑两个 `tela render`** — 16GB 卡上并发会让 `cuda_graph=OFF(streamed_blocks)`、
+   `streamed_blocks=28~32/34`，DiT 从 8s 退化到 715~818s（约 100 倍慢）。一次只跑一个，
+   批量用顺序脚本。日志里出现 `[tela:perf:warn] cuda_graph=OFF(streamed_blocks)` 即表示显存被抢占。
 
 ## 6. 常用命令模板
 

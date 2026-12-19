@@ -82,6 +82,7 @@ Wan 2.2 参数：帧数取 `4n+1`（81 帧≈5s）；关 lightning LoRA 时 20 �
 | 不在美/欧/英/韩、追画质 | MiniMax H3 | 地域条款 + 署名 + $20M 门槛 |
 | 小显存 | FLUX 3 Klein INT8、Wan 2.2 GGUF、SeedVR2 3B Int8、ReCaVSR | — |
 | Tela 全栈 | INT4/W4A8 | BUSL-1.1：<$1M 免费，禁止托管 API |
+| Ideogram 4.6 出广告图 | int8_convrot | 许可允许商用**仅当年营收 <$100 万**（含用输出做广告/推广）；≥$100 万需另行授权，且不得作为 Model Service 提供 |
 
 ## 7. Tela 扩展模型（据 sfumato-ai/tela README 一手资料）
 
@@ -97,7 +98,7 @@ Tela 单二进制实际支持的远不止 INT4 一个 checkpoint。按引擎名�
 | `FastH3-Omni`（FastVideo） | T2V/I2V/ref2V/长视频 | 6GB 起 | 蒸馏全模态 |
 | `pi-H3` / PiFlow | T2V/I2V/ref2V | 6GB 起 | `--dwd-adapter` 走 544 张量 DWD，**省掉 2.4B 视频 VAE**；`--sampler piflow --steps 4 --shift 12/3` |
 | `Viggle-Remake-INT4/NVFP4` | T2V/I2V/ref2V/V2V | 3/6GB 起 | 同引擎的 Viggle 权重 |
-| `Ideogram-4.6-dev`（int8_convrot / bf16） | T2I/排版/多参考编辑 | 3GB 起 | `--snapback` 零掩码换装；`--canvas/--mask/--denoise` 原生 inpaint；BF16 用 `--quant dit=bf16` |
+| `Ideogram-4.6-dev`（int8_convrot / bf16） | T2I/排版/多参考编辑 | 3GB 起 | `--snapback` 零掩码换装；`--canvas/--mask/--denoise` 原生 inpaint；BF16 用 `--quant dit=bf16`。**HF 仓库需授权；ModelScope `ideogram-ai/Ideogram-4.6-dev-Comfy` 开放镜像**。配套 `text_encoders/qwen3vl_8b_int8_convrot.safetensors` + `vae/flux2-vae.safetensors` |
 | `RelayVSR` / `RelayVSR-x4` | 视频超分 ×2/×4 | 3GB 起 | 1 步关键帧 INT8-ConvRot Wan2.2-5B；专治 H3 闪烁 |
 | `SeedVR2` / `SeedVR2-7B` | 视频超分 ×2 | 3/16GB | 3D shifted-window NaDiT + CIELAB 色彩匹配 |
 | `TaoMate-RefVSR`（`upsampler.safetensors:x2`） | 参考引导 2K 超分 | 12GB | `--latent-upscaler`，从 checkpoint 自动识别；rank-128 Ref2VA LoRA |

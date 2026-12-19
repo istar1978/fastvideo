@@ -10,6 +10,11 @@
 | `https://hf-mirror.com` | HTTP 200 | HTTP 200 |
 | `https://www.modelscope.cn` | HTTP 200 | HTTP 200 |
 
+**授权仓库**：`ideogram-ai/Ideogram-4.6-dev-Comfy` 在 HF 上是 gated（需接受许可 + token），
+hf-mirror 同样返回「restricted / not in authorized list」；但 ModelScope 同名仓库开放，
+`curl -r 0-1023 .../resolve/master/vae/flux2-vae.safetensors` 返回 206。这种情况一律用
+`--source modelscope`，不要尝试把 HF token 交给镜像站。
+
 所以**默认走 hf-mirror**，ModelScope 作为备选。绝不默认直连 huggingface.co。
 
 ## 1. 先探测

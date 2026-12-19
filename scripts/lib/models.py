@@ -101,6 +101,14 @@ MODEL_DB: dict[str, dict] = {
         "source": "https://huggingface.co/sfumato-ai/MiniMax-H3-INT4",
         "target": "text_encoders", "filename": "qwen3vl_32b_minimax_h3_int4.safetensors",
     },
+    "flux2_vae": {
+        "engine": "tela", "family": "vae", "tasks": ["vae"],
+        "min_vram_gb": 0, "quant": "fp16", "approx_gb": 0.336, "size_is_estimate": False,
+        "license": "Ideogram 4.6 model card", "commercial": "conditional",
+        "license_notes": "Required by Ideogram 4.6 T2I/editing; place in vae/.",
+        "source": "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy",
+        "target": "vae", "filename": "flux2-vae.safetensors",
+    },
     "qwen3vl_2b_plato_key": {
         "engine": "tela", "family": "plato-key", "tasks": ["text-encoder"],
         "min_vram_gb": 0, "quant": "ridge-affine", "approx_gb": 0.042, "size_is_estimate": False,
@@ -357,6 +365,13 @@ LORA_DB: dict[str, dict] = {
         "filename": "wan2.2_lightning_4step.safetensors",
         "source": "https://huggingface.co/Wan-AI",
         "note": "Wan 2.2 4-step lightning；4 步 CFG 1，关闭时用 20 步 CFG 3.5。",
+    },
+    "ideogram_magic_prompt": {
+        "family": "ideogram", "effects": ["prompt-enhance", "typography", "caption"],
+        "strength": 1.0, "mode": "auto", "target": "loras",
+        "filename": "qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors",
+        "source": "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy",
+        "note": "把短提示扩成 Ideogram 4.6 的详细 JSON caption；ComfyUI 文本编码器节点使用。",
     },
     "flux_kontext": {
         "family": "flux", "effects": ["image-edit", "instruction", "consistency"],

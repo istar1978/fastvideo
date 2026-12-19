@@ -35,6 +35,11 @@ MS_REPOS: dict[str, str] = {
     "ideogram_46_bf16": "ideogram-ai/Ideogram-4.6-dev-Comfy",
     "qwen3vl_32b_h3_int4": "sfumato-ai/MiniMax-H3-INT4",
     "qwen3vl_8b_h3_int8": "ideogram-ai/Ideogram-4.6-dev-Comfy",
+    # Ideogram 4.6 HF repo is gated; ModelScope mirror is open (no token).
+    "ideogram_46_int8": "ideogram-ai/Ideogram-4.6-dev-Comfy",
+    "ideogram_46_bf16": "ideogram-ai/Ideogram-4.6-dev-Comfy",
+    "flux2_vae": "ideogram-ai/Ideogram-4.6-dev-Comfy",
+    "ideogram_magic_prompt": "ideogram-ai/Ideogram-4.6-dev-Comfy",
     "wan22": "Wan-AI/Wan2.2-I2V-A14B",
     "ltx25": "Lightricks/LTX-2.5",
     "flux3_klein_int8": "black-forest-labs/FLUX.3-Klein",
