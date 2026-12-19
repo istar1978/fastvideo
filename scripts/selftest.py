@@ -10,8 +10,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lib.common import ip_consistency_errors, validate_schema
-from lib.models import (MODEL_DB, LORA_DB, decide, license_status, lora_flag,
-                        lora_for_effect, tela_supported, tier_for)
+from lib.models import (MODEL_DB, LORA_DB, decide, expand_lora_set, license_status,
+                        lora_flag, lora_for_effect, tela_supported, tier_for)
 from project import valid_resolution
 
 PASS = 0
@@ -90,6 +90,20 @@ def main() -> int:
     check("auto + NVFP4 -> branch", lora_flag("h3_combat_v2", quant="dit=nvfp4").endswith(":branch"))
     check("强度覆盖生效", ":0.55:" in lora_flag("h3_combat_v2", quant="dit=int8", strength=0.55))
     check("本地 LoRA 无仓库", LORA_DB["h3_combat_v2"]["source"] == "local")
+
+    print("[4d] ModelScope 视频微调效果")
+    ms_ids = {"wan22_moviigen", "wan22_accvid_10step", "wan22_camera_pushin",
+              "ltx25_cinemagraph", "h3_world_control", "wan22_chibi_boy_high",
+              "wan22_sanguo_high", "ltx23_natural_camera"}
+    check("新增视频微调齐全", ms_ids <= set(LORA_DB), str(ms_ids - set(LORA_DB)))
+    check("电影感解析到 MoviiGen", lora_for_effect("电影感")[0]["id"] == "wan22_moviigen")
+    check("推镜解析到 camera push-in", lora_for_effect("推镜")[0]["id"] == "wan22_camera_pushin")
+    check("cinemagraph 解析", lora_for_effect("cinemagraph")[0]["id"] == "ltx25_cinemagraph")
+    check("h3-world 解析", lora_for_effect("h3-world")[0]["id"] == "h3_world_control")
+    check("Wan 高低噪成对展开", expand_lora_set(["wan22_chibi_boy_high"]) ==
+          ["wan22_chibi_boy_high", "wan22_chibi_boy_low"])
+    check("ModelScope 源被识别", "modelscope.cn" in LORA_DB["wan22_moviigen"]["source"])
+    check("触发词已登记", "Push-in camera" == LORA_DB["wan22_camera_pushin"]["trigger"])
 
     print("[4c] 镜像下载器")
     sys.path.insert(0, str(Path(__file__).resolve().parent))

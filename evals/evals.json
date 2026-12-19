@@ -127,6 +127,27 @@
       "trigger": true,
       "route": "09-fine-tunes-and-downloads",
       "expect": "列出 minimax_h3_fl2va / pi_h3 + --dwd-adapter 等新家族"
+    },
+    {
+      "id": "T19",
+      "prompt": "从 ModelScope 找一些视频微调效果，比如电影感、推镜、循环动图",
+      "trigger": true,
+      "route": "10-video-effects",
+      "expect": "fetch_model.py --search 命中 moviigen/camera_pushin/cinemagraph，并给出 ModelScope 下载命令"
+    },
+    {
+      "id": "T20",
+      "prompt": "Wan 2.2 的 Q版角色 LoRA 怎么装？只下一个 high_noise 够吗？",
+      "trigger": true,
+      "route": "10-video-effects",
+      "expect": "提示 high/low 双专家必须成对；两个 LoraLoaderModelOnly 分别接 high/low 采样器"
+    },
+    {
+      "id": "T21",
+      "prompt": "LTX 那个让静物局部动起来的效果，触发词是什么？",
+      "trigger": true,
+      "route": "10-video-effects",
+      "expect": "ltx25_cinemagraph，触发词 CINEMAGRAPH_MOTION，权重 1.0–1.2，30 步 CFG 4"
     }
   ]
 }

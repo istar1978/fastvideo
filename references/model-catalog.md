@@ -128,6 +128,12 @@ Tela 用 `--lora <file>[:strength[:fold|branch|ref]]` 挂载微调。规则：`f
 
 > 本机（192.168.1.19）已发现：`H3_speed_slider_1.1`、`H3_Combat_V2`、`Motion_Repair_V2`、`minimax_h3_fl2v_turbo_4step_v1.2`、`minimax_h3_turbo_v4_step600_ema`、`minimax_h3_dmad_full_dareties_v4`、`moss_image_edit_lora_rank_64_bf16` —— 无需重复下载。
 
+**ModelScope 视频微调（ComfyUI 侧，2026-12 调研）**：`LORA_DB` 另收录 10 个社区视频效果——
+`wan22_moviigen`（电影感）、`wan22_accvid_10step`（10 步加速）、`wan22_camera_pushin`（推镜）、
+`ltx25_cinemagraph`（循环动图）、`h3_world_control`（角色/相机控制）、`wan22_chibi_boy_high/low`（Q版）、
+`wan22_sanguo_high/low`（三国）、`ltx23_natural_camera`（自然运镜）。完整触发词、强度、高低噪配对与
+下载命令见 `references/tasks/10-video-effects.md`。这些是 Wan/LTX/H3 的 ComfyUI LoRA，**不能**用 Tela `--lora` 加载。
+
 ## 9. 模型下载镜像
 
 `huggingface.co` 在境内常被阻断；`hf-mirror.com` 与 `www.modelscope.cn` 实测本机与远端均可达（HTTP 200）。下载器 `scripts/fetch_model.py` 默认走 hf-mirror，可切 ModelScope。详见 `references/downloads.md`。

@@ -1,6 +1,6 @@
 ---
 name: av-studio
-version: 0.2.0
+version: 0.3.0
 description: |
   端到端的「本地专业音视频制片」编排 skill。把一句话需求变成一条成片：用本机/内网 GPU 上的
   Tela（单二进制 MiniMax-H3 / Ideogram / RelayVSR 推理）与 ComfyUI（Wan 2.2 / LTX-2.5 /
@@ -12,7 +12,7 @@ description: |
   Use when asked to 做视频/短片/短剧/广告片/宣传片、视频生成、角色设计、人物设定、
   道具设计、场景设计、IP 一致性、分镜、故事脚本、剧本、影片风格、调色、镜头感、
   剪辑、配音、配乐、字幕、视频超分、4K、超分辨率、**微调/LoRA 效果（写实、动作、turbo、
-  角色一致性、风格化）**、**下载模型（hf-mirror / ModelScope）**，或提到 Tela / ComfyUI /
+  角色一致性、风格化、电影感、运镜、cinemagraph、Q版）**、**下载模型（hf-mirror / ModelScope）**，或提到 Tela / ComfyUI /
   MiniMax H3 / Ideogram 4.6 / Viggle / FastH3 / pi-H3 / ControlNet / Plato Key /
   Wan 2.2 / LTX-2.5 / FLUX / SeedVR2 / RelayVSR / ACE-Step，以及 video production,
   storyboard, look development, A/V editing, super-resolution, character consistency,
@@ -74,6 +74,7 @@ ffmpeg、Tela/ComfyUI 是否已装、模型根目录，以及内网 192.168.1.19
 | 超分/4K/修复 H3 闪烁 | `references/tasks/07-super-resolution.md` | Tela `--upscaler`、SeedVR2 / RelayVSR / ReCaVSR |
 | 检测设备/部署/最新热点/有什么新模型 | `references/tasks/08-trends-and-deploy.md` | `detect_env.py`、`select_models.py`、`deploy.py`、`trend_fetch.py` |
 | 微调效果/LoRA（写实、动作、turbo、一致性、风格化）/换 checkpoint 家族 | `references/tasks/09-fine-tunes-and-downloads.md` | `LORA_DB`、`tela_run.py --lora-effect`、`fetch_model.py` |
+| ModelScope 视频效果（电影感、运镜、推镜、cinemagraph、Q版、三国、角色/相机控制） | `references/tasks/10-video-effects.md` | `fetch_model.py --search/--family`、`LORA_DB`（Wan/LTX/H3） |
 | 下载模型/镜像/hf-mirror/ModelScope/找不到权重 | `references/tasks/09-fine-tunes-and-downloads.md` | `fetch_model.py --probe/--list/--execute` |
 | 长片/多镜头一致性差、风格漂移、角色/动物突变、动作失真、闪烁/接缝/卡帧 | `references/long-video-playbook.md` | `prompt_lint.py`、`qa_video.py`、`ip_consistency.py` |
 
@@ -125,11 +126,13 @@ brief → [00 拆解] → manifest.json + shot-list.csv
 9. **镜像优先** — `huggingface.co` 实测被阻断；下载默认 `hf-mirror.com`，备选 `www.modelscope.cn`，
    先 `--probe` 再下；绝不默认直连 HF。
 10. **精度匹配 LoRA** — INT8/BF16 用 `:fold`，INT4/NVFP4/W4A8 用 `:branch`；`--steps` 与 `--knots` 互斥。
-11. **关键帧先行** — 每镜先出静帧关键帧（首帧/可选尾帧）并审核，再动画；问题在静帧阶段改最便宜。
-12. **一镜一拍** — 每镜只放一个动作节拍 + 至多一条运镜；4–8s；复杂动作拆镜，不塞进一条。
-13. **冻结块逐字复用** — `style.json.prompt_suffix`（风格块）与角色 `anchor_phrase`（身份块）逐字进每镜 prompt；负向词分「风格锁 / 缺陷锁」两组各 ≤5 词。
-14. **双锚定 + 重锚定** — 续接时同时给「上一段末帧」+「原始参考」；同一来源链最多连续 2 段（硬上限 3）；跨场景/漂移回母版重锚定。
-15. **逐段 QA** — 生成后跑 `qa_video.py`（闪烁/卡帧/接缝）与 `prompt_lint.py`；超阈值局部返工；同一镜失败 3 次先简化镜头契约。
+11. **效果归位** — H3/Ideogram 微调走 Tela `--lora`；Wan/LTX 社区效果走 ComfyUI `LoraLoaderModelOnly`，
+    Wan 2.2 A14B 的高/低噪 LoRA 必须成对加载，触发词与强度写进 shot card 的 `recipe`。
+12. **关键帧先行** — 每镜先出静帧关键帧（首帧/可选尾帧）并审核，再动画；问题在静帧阶段改最便宜。
+13. **一镜一拍** — 每镜只放一个动作节拍 + 至多一条运镜；4–8s；复杂动作拆镜，不塞进一条。
+14. **冻结块逐字复用** — `style.json.prompt_suffix`（风格块）与角色 `anchor_phrase`（身份块）逐字进每镜 prompt；负向词分「风格锁 / 缺陷锁」两组各 ≤5 词。
+15. **双锚定 + 重锚定** — 续接时同时给「上一段末帧」+「原始参考」；同一来源链最多连续 2 段（硬上限 3）；跨场景/漂移回母版重锚定。
+16. **逐段 QA** — 生成后跑 `qa_video.py`（闪烁/卡帧/接缝）与 `prompt_lint.py`；超阈值局部返工；同一镜失败 3 次先简化镜头契约。
 
 ---
 
@@ -148,5 +151,6 @@ brief → [00 拆解] → manifest.json + shot-list.csv
 | `references/long-video-playbook.md` | 长片风格/角色/动作/接缝/闪烁/音频的根因与修复 |
 | `references/tasks/*.md` | 命中第 1 节路由时 |
 | `references/downloads.md` | 下载模型、选镜像、查 repo 映射、落盘路径时 |
+| `references/tasks/10-video-effects.md` | ModelScope 视频微调：效果发现、触发词、Wan 高低噪配对、ComfyUI 用法 |
 | `references/model-catalog.md` 第 7–9 节 | 选 Tela 扩展模型、查微调效果、查镜像时 |
 | `assets/project-template/*`、`templates/*` | 初始化项目、写分镜/镜头卡时 |

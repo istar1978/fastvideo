@@ -380,6 +380,92 @@ LORA_DB: dict[str, dict] = {
         "source": "https://huggingface.co/black-forest-labs",
         "note": "FLUX Kontext 指令编辑；IPAdapter 已停更，新工作流优先。",
     },
+    # ---- ModelScope 社区视频微调（ComfyUI 侧；Wan/LTX 用 LoraLoaderModelOnly）----
+    "wan22_moviigen": {
+        "family": "wan", "effects": ["电影质感", "电影感", "cinematic", "photography", "写实摄影", "质感"],
+        "strength": 0.5, "mode": "auto", "target": "loras",
+        "filename": "Wan21_T2V_14B_MoviiGen_lora_rank32_fp16.safetensors",
+        "source": "https://www.modelscope.cn/models/adamshuo/Wan2.2-MoviiGen-LoRA",
+        "trigger": "", "comfy_nodes": ["ComfyUI-WanVideoWrapper"],
+        "note": "VACE 鸡尾酒套装之一；CFG 2、权重 0.5、配 CausVid/AccVid/DetailEnhancer 可 10 步出片。Apache-2.0。",
+    },
+    "wan22_accvid_10step": {
+        "family": "wan", "effects": ["加速", "10步", "turbo", "speed", "distill"],
+        "strength": 0.5, "mode": "auto", "target": "loras",
+        "filename": "Wan21_AccVid_T2V_14B_lora_rank32_fp16.safetensors",
+        "source": "https://www.modelscope.cn/models/adamshuo/Wan2.2-AccVid-10Steps-LoRA",
+        "trigger": "", "comfy_nodes": ["ComfyUI-WanVideoWrapper"],
+        "note": "10 步加速 LoRA；CFG 2、权重 0.5；与 MoviiGen/CausVid/DetailEnhancer 叠加。Apache-2.0。",
+    },
+    "wan22_camera_pushin": {
+        "family": "wan", "effects": ["推镜", "运镜", "camera", "push-in", "镜头", "推进"],
+        "strength": 0.8, "mode": "auto", "target": "loras",
+        "filename": "motionpushin-v5-wan-i2v-14b-720p-400.safetensors",
+        "source": "https://www.modelscope.cn/models/lovis93/Motion-Lora-Camera-Push-In-Wan-14B-720p-I2V",
+        "trigger": "Push-in camera", "comfy_nodes": ["ComfyUI-WanVideoWrapper"],
+        "note": "I2V 720p 推近运镜；100 段真实航拍训练，触发词必须写进 prompt。Apache-2.0。",
+    },
+    "ltx25_cinemagraph": {
+        "family": "ltx", "effects": ["循环动图", "cinemagraph", "局部动", "静态相机", "loop"],
+        "strength": 1.1, "mode": "auto", "target": "loras",
+        "filename": "ltx-2.5-22b-lora-cinemagraph-0.9.safetensors",
+        "source": "https://www.modelscope.cn/models/Lightricks/LTX-2.5-22b-LoRA-Cinemagraph",
+        "trigger": "CINEMAGRAPH_MOTION", "comfy_nodes": ["ComfyUI-LTXVideo"],
+        "note": "只让局部动（水/霓虹/雨/反光）其余冻结；30 步、CFG 4、STG v=1.0@block29；权重 1.0–1.2。LTX 社区许可。",
+    },
+    "h3_world_control": {
+        "family": "h3", "effects": ["角色控制", "相机控制", "h3-world", "WASD", "交互", "控制"],
+        "strength": 1.0, "mode": "auto", "target": "loras",
+        "filename": "step-10000.safetensors",
+        "source": "https://www.modelscope.cn/models/DANNY621/H3-World",
+        "trigger": "W/A/S/D 角色移动, I/J/K/L 相机, F 快速相机",
+        "comfy_nodes": [],
+        "note": "MiniMax-H3 交互式世界模型轻量 LoRA（0.199% 参数/8k 数据）；用文本指令控制角色与相机运动。",
+    },
+    "wan22_chibi_boy_high": {
+        "family": "wan", "effects": ["Q版", "chibi", "卡通角色", "角色"],
+        "strength": 0.7, "mode": "auto", "target": "loras",
+        "filename": "Wan2_2-chibi-boy_high_noise.safetensors",
+        "source": "https://www.modelscope.cn/models/mailzwj/Wan2.2-Chibi-boy",
+        "trigger": "hs_boy, a 3d rendering", "pair": "wan22_chibi_boy_low",
+        "comfy_nodes": ["ComfyUI-WanVideoWrapper"],
+        "note": "Wan 2.2 A14B 高噪声专家；必须与 low_noise 成对加载。推荐权重 0.4–1。Apache-2.0。",
+    },
+    "wan22_chibi_boy_low": {
+        "family": "wan", "effects": ["Q版", "chibi", "卡通角色", "角色"],
+        "strength": 0.7, "mode": "auto", "target": "loras",
+        "filename": "Wan2_2-chibi-boy_low_noise.safetensors",
+        "source": "https://www.modelscope.cn/models/mailzwj/Wan2.2-Chibi-boy",
+        "trigger": "hs_boy, a 3d rendering", "pair": "wan22_chibi_boy_high",
+        "comfy_nodes": ["ComfyUI-WanVideoWrapper"],
+        "note": "Wan 2.2 A14B 低噪声专家；与 high_noise 成对加载。Apache-2.0。",
+    },
+    "wan22_sanguo_high": {
+        "family": "wan", "effects": ["三国", "sanguo", "CG角色", "古风", "角色"],
+        "strength": 1.0, "mode": "auto", "target": "loras",
+        "filename": "Wan2_2-sanguo_high_noise.safetensors",
+        "source": "https://www.modelscope.cn/models/mailzwj/Wan_2_2-sanguo",
+        "trigger": "sanguo, 3D illustration style", "pair": "wan22_sanguo_low",
+        "comfy_nodes": ["ComfyUI-WanVideoWrapper"],
+        "note": "三国人物 CG 风格；高噪声专家，与 low_noise 成对。推荐权重 1。Apache-2.0。",
+    },
+    "wan22_sanguo_low": {
+        "family": "wan", "effects": ["三国", "sanguo", "CG角色", "古风", "角色"],
+        "strength": 1.0, "mode": "auto", "target": "loras",
+        "filename": "Wan2_2-sanguo_low_noise.safetensors",
+        "source": "https://www.modelscope.cn/models/mailzwj/Wan_2_2-sanguo",
+        "trigger": "sanguo, 3D illustration style", "pair": "wan22_sanguo_high",
+        "comfy_nodes": ["ComfyUI-WanVideoWrapper"],
+        "note": "三国人物 CG 风格；低噪声专家，与 high_noise 成对。Apache-2.0。",
+    },
+    "ltx23_natural_camera": {
+        "family": "ltx", "effects": ["自然运镜", "natural camera", "运镜", "镜头", "camera"],
+        "strength": 0.8, "mode": "auto", "target": "loras",
+        "filename": "ziran_c1-st3000.safetensors",
+        "source": "https://www.modelscope.cn/models/z1596407/ziran",
+        "trigger": "", "comfy_nodes": ["ComfyUI-LTXVideo"],
+        "note": "LTX 2.3 自然运镜；仓库另有 st1000/st2000 检查点，本条取 st3000。Apache-2.0。",
+    },
 }
 
 for _key, _lora in LORA_DB.items():
@@ -396,8 +482,21 @@ EFFECT_ALIASES = {
     "4-step": "h3_fl2v_turbo_4step", "加速": "h3_turbo_v4",
     "一致性": "pika_h3_flex_ref2va", "reference": "pika_h3_flex_ref2va",
     "参考": "pika_h3_flex_ref2va", "编辑": "moss_image_edit",
-    "image-edit": "moss_image_edit", "风格": "h3_dmades_v4",
+    "image-edit": "moss_image_edit",     "风格": "h3_dmades_v4",
     "style": "h3_dmades_v4", "质感": "h3_dmades_v4",
+    # ModelScope 视频效果
+    "电影感": "wan22_moviigen", "cinematic": "wan22_moviigen",
+    "摄影": "wan22_moviigen", "photography": "wan22_moviigen",
+    "推镜": "wan22_camera_pushin", "push-in": "wan22_camera_pushin",
+    "推进": "wan22_camera_pushin", "camera": "wan22_camera_pushin",
+    "循环": "ltx25_cinemagraph", "cinemagraph": "ltx25_cinemagraph",
+    "局部动": "ltx25_cinemagraph", "loop": "ltx25_cinemagraph",
+    "角色控制": "h3_world_control", "相机控制": "h3_world_control",
+    "交互": "h3_world_control", "h3-world": "h3_world_control",
+    "q版": "wan22_chibi_boy_high", "chibi": "wan22_chibi_boy_high",
+    "三国": "wan22_sanguo_high", "sanguo": "wan22_sanguo_high",
+    "古风": "wan22_sanguo_high", "自然运镜": "ltx23_natural_camera",
+    "10步": "wan22_accvid_10step",
 }
 
 
@@ -415,6 +514,18 @@ def lora_for_effect(effect: str) -> list[dict]:
     for spec in LORA_DB.values():
         if any(e == t.lower() or e in t.lower() for t in spec["effects"]):
             out.append(dict(spec))
+    return out
+
+
+def expand_lora_set(ids: list[str]) -> list[str]:
+    """Include paired Wan 2.2 high/low-noise experts, preserving order."""
+    out: list[str] = []
+    for i in ids:
+        if i not in out:
+            out.append(i)
+        pair = (LORA_DB.get(i) or {}).get("pair")
+        if pair and pair not in out:
+            out.append(pair)
     return out
 
 

@@ -154,22 +154,52 @@ def probe_mirrors() -> int:
     return 0 if required_ok else 1
 
 
-def list_models() -> int:
-    print(f"=== 可下载模型 ({len(MODEL_DB)} models + {len(LORA_DB)} LoRAs) ===")
-    print("MODELS")
-    for mid, m in MODEL_DB.items():
-        print(f"  {mid:<26} {m['engine']:<9} {m['family']:<13} "
-              f"~{m.get('approx_gb')}GB  {m.get('commercial')}")
-    print("LORAS / 微调效果")
-    for lid, l in LORA_DB.items():
-        print(f"  {lid:<26} {l['family']:<10} {','.join(l['effects'])}")
-    return 0
+def discover(query: str | None = None, family: str | None = None,
+             kind: str | None = None) -> int:
+    """List or filter the local catalog. No gated ModelScope search API needed."""
+    q = (query or "").strip().lower()
+    fam = (family or "").strip().lower()
+
+    def hit(text: str) -> bool:
+        return not q or q in (text or "").lower()
+
+    models = [(mid, m) for mid, m in MODEL_DB.items()
+              if (not fam or fam == m["family"].lower())
+              and hit(mid + " " + " ".join(m.get("tasks", [])) + " "
+                      + m.get("license", "") + " " + " ".join(m.get("tags", [])))]
+    loras = [(lid, l) for lid, l in LORA_DB.items()
+             if (not kind or kind == "lora")
+             and (not fam or fam == l["family"].lower())
+             and hit(lid + " " + " ".join(l["effects"]) + " " + l.get("trigger", "")
+                     + " " + l.get("note", "") + " " + l["family"])]
+    if kind == "model":
+        loras = []
+
+    print(f"=== 目录命中: {len(models)} models + {len(loras)} LoRAs"
+          f"{'  query=' + q if q else ''}{'  family=' + fam if fam else ''} ===")
+    if models:
+        print("MODELS")
+        for mid, m in models:
+            print(f"  {mid:<26} {m['engine']:<9} {m['family']:<13} "
+                  f"~{m.get('approx_gb')}GB  {m.get('commercial')}")
+    if loras:
+        print("LORAS / 微调效果")
+        for lid, l in loras:
+            trig = l.get("trigger") or ""
+            pair = l.get("pair") or ""
+            extra = f"  trigger={trig}" if trig else ""
+            extra += f"  pair={pair}" if pair else ""
+            print(f"  {lid:<26} {l['family']:<9} {','.join(l['effects'])}{extra}")
+    return 0 if (models or loras) else 1
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="av-studio mirror-aware model fetcher (dry-run by default)")
     ap.add_argument("--id", help="MODEL_DB / LORA_DB id (see --list)")
     ap.add_argument("--list", action="store_true", help="list available models and LoRAs")
+    ap.add_argument("--search", help="filter catalog by effect keyword / trigger / id (zh+en)")
+    ap.add_argument("--family", help="filter by family: h3, wan, ltx, flux, ideogram, ...")
+    ap.add_argument("--kind", choices=["model", "lora"], help="only models or only LoRAs")
     ap.add_argument("--probe", action="store_true", help="probe mirror connectivity")
     ap.add_argument("--source", choices=sorted(MIRRORS), default="hf-mirror")
     ap.add_argument("--modelscope-repo", help="override ModelScope repo id (owner/name)")
@@ -181,8 +211,8 @@ def main() -> int:
 
     if args.probe:
         return probe_mirrors()
-    if args.list:
-        return list_models()
+    if args.list or args.search or args.family or args.kind:
+        return discover(args.search, args.family, args.kind)
     if not args.id:
         log("[fetch] --id required (or use --list / --probe)")
         return 2
