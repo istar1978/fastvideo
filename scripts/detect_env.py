@@ -248,7 +248,7 @@ def main() -> int:
           + (f"  VRAM={gpu.get('vram_gb')}GB sm_{gpu.get('sm')}" if gpu else ""))
     print(f"CUDA        : {doc.get('cuda') or '未检测到'} ({doc.get('cuda_source')})")
     print(f"RAM / Disk  : {doc.get('ram_gb')}GB / {doc.get('disk_free_gb')}GB free")
-    print("组件        : " + " ".join(f"{k}={'✓' if v else '✗'}" for k, v in caps.items()))
+    print("组件        : " + " ".join(f"{k}={'Y' if v else 'N'}" for k, v in caps.items()))
     print(f"模型根      : TELA={doc['models']['tela_root']}")
     print(f"              COMFY={doc['models']['comfy_root']}")
     print(f"远端        : {remote.get('host')}:{remote.get('port')} "
