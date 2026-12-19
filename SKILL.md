@@ -1,6 +1,6 @@
 ---
 name: av-studio
-version: 0.3.0
+version: 1.0.0
 description: |
   端到端的「本地专业音视频制片」编排 skill。把一句话需求变成一条成片：用本机/内网 GPU 上的
   Tela（单二进制 MiniMax-H3 / Ideogram / RelayVSR 推理）与 ComfyUI（Wan 2.2 / LTX-2.5 /
@@ -78,6 +78,8 @@ ffmpeg、Tela/ComfyUI 是否已装、模型根目录，以及内网 192.168.1.19
 | 下载模型/镜像/hf-mirror/ModelScope/找不到权重 | `references/tasks/09-fine-tunes-and-downloads.md` | `fetch_model.py --probe/--list/--execute` |
 | 长片/多镜头一致性差、风格漂移、角色/动物突变、动作失真、闪烁/接缝/卡帧 | `references/long-video-playbook.md` | `prompt_lint.py`、`qa_video.py`、`ip_consistency.py` |
 | 镜头衔接/因果链/角色状态演进/道具台账/场景光照变化 | `references/long-video-playbook.md` §7 | manifest continuity 字段、Tela `--ref/--extend`、ComfyUI IP-Adapter/ControlNet |
+| Tela 逐镜精确接续/每镜同开头/音频嘶声/跨镜响度不一/拼接成片 | `references/long-video-playbook.md` §8 | `--first-frame` 末帧续接、正确 audio VAE 常量、loudnorm two-pass + 48kHz 拼接 |
+| 对白/台词/猫叫/音效没生成、时间码分镜、卡点、每镜同开头、社区 H3 提示词写法 | `references/minimax-h3-prompt-techniques.md` | 明文引号对白 + 独立音效句、时间码块、Hard constraints、`--audio generate`/`--dub` |
 
 **组合意图**：按上表多路由叠加，但 00 拆解永远是第一步；所有下游步骤都读同一个 `manifest.json`。
 
@@ -150,7 +152,8 @@ brief → [00 拆解] → manifest.json + shot-list.csv
 | `references/deployment.md` | 真正部署到 192.168.1.19 时（SSH runbook） |
 | `references/trends.md` | 抓热点、配源注册表、缓存策略时 |
 | `references/qa.md` | 每阶段出口质量门 |
-| `references/long-video-playbook.md` | 长片风格/角色/动作/接缝/闪烁/音频的根因与修复；§7 跨镜连续性（Tela/ComfyUI 原生方案） |
+| `references/long-video-playbook.md` | 长片风格/角色/动作/接缝/闪烁/音频的根因与修复；§7 跨镜连续性（Tela/ComfyUI 原生方案）；§8 Tela 逐镜精确接续 SOP（`--first-frame`/audio VAE 常量/响度统一/拼接） |
+| `references/minimax-h3-prompt-techniques.md` | 社区 H3 提示词技巧（时间码分镜、明文对白/音效句、Hard constraints、@ref 卡点、反重复模式）；对白/猫叫/音效没生成时读 |
 | `references/tasks/*.md` | 命中第 1 节路由时 |
 | `references/downloads.md` | 下载模型、选镜像、查 repo 映射、落盘路径时 |
 | `references/tasks/10-video-effects.md` | ModelScope 视频微调：效果发现、触发词、Wan 高低噪配对、ComfyUI 用法 |

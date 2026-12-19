@@ -140,6 +140,10 @@ tela render --quant dit=int8 --quant text=int8 --vram-budget 13.5gb \
 
 **其他**：`--first-frame`、`--image-vae auto`、`--metadata embed|sidecar|none`、`--video-codec libx264|h264_nvenc|auto`、`--offline`（禁远程下载）。
 
+> ⚠️ **逐镜精确接续（实测）**：`--extend` 只给运动 context，**不保证第 0 帧 = 上一镜尾帧**；叠加
+> `--ref <front.png>:match` 更会把首帧拉回正面参考姿势（每镜同开头）。要逐帧接续用
+> `--first-frame <上一镜末帧.png>` 且续接镜不传正面 `:match` 参考。详见 `references/long-video-playbook.md` §8。
+
 ## 9. 模型查找顺序（与 README 对齐）
 
 1. `--models <dir>`（严格单根，禁用 fallback）

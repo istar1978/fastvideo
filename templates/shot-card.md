@@ -13,6 +13,8 @@
 - **character_states**：{ char_id: { emotion, pose, position } }
 - **prop_states**：{ prop_id: state }
 - **negative**：{extra fingers, morphing, flickering}
+- **time_beats**：{0:00–… | <承接态，只写一个动作>；起手只在全片第一镜出现}
+- **hard_constraints**：{no outfit changes, no character duplication, no morphing, no text or UI}（结尾名词短语块）
 
 ## Prompt（英文，逐行按切点；角色块最前，风格块逐字拼接）
 ```
@@ -24,10 +26,22 @@
 {style_prompt_suffix}
 ```
 
-## 台词 / 对白
+## 台词 / 对白 / 音效
 ```
-<d>{dialogue}</d>
+# 一般叙事：明文引号 + 说话人（见 minimax-h3-prompt-techniques.md §3A）
+{CHAR_ID}: "{spoken line}"
+{CHAR_ID} says in {tone/performance direction}, "{spoken line}"
+
+# 需要卡点/精确时间窗时另加（不要和明文引号写在同一句叠加）
+<d>[Chinese] {spoken line}</d>
+
+# 猫叫/音效：独立祈使句，不要只塞进 soundscape 罗列
+Add a soft cheerful "meow."
+{device}: "{sfx line}"
 ```
+- **dialogue_style**：{语气/表演方向，如 deadpan sarcasm / played straight — zero irony}
+- **sfx_cues**：{独立音效句列表；含对白与 cat meow 时逐条写}
+- 对白/猫叫是否真出声：本机 `--audio generate` 后 ASR 转写复测；不过关转 `--dub` 后期配音。
 
 ## 参考与控制
 | 类型 | 路径 | 参数 |

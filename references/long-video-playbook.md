@@ -112,6 +112,13 @@
 - 对话尽量留在同一段内；环境音/BGM 重叠并短时等功率交叉淡化。
 - 音画同步：开头、中段、末段各查一处；以导出文件为准。
 - 原生同步音画模型（H3/LTX-2.5）优先，减少后期对的口型。
+- **⚠️ 音频 VAE 归一化常量（H3 本机实测致命坑）**：若把 ComfyUI 版 `minimax_h3_audio_vae_fp32.safetensors`
+  手动适配给 tela，**不要**用 `latents_mean=zeros`/`latents_std=ones` 补缺失键——会解出满屏宽带嘶声
+  （实测底噪 -24dBFS、LRA 0.6、~1500 过零/秒）。正确版自带非零 `latents_mean` 与 `latents_std≈1.6~2.8`
+  （如附加模型包内的版本），直接替换为 active VAE 即可。修后底噪降到 -78dBFS、语音为 -30~-45dB 离散事件。
+- **跨镜响度统一**：原生生成各镜响度可能差 10–20 LUFS（实测 -17/-36/-29 LUFS）。拼接前用 ffmpeg
+  `loudnorm` two-pass 统一到 I=-16/LRA=11/TP=-1.5，并固定 `-ar 48000`（否则 loudnorm 自动重采样到
+  96k/32k 混杂，concat 时 AAC 解码报错）；三段统一后落在 -14.7~-16.1 LUFS 内。
 
 ### 补帧/超分顺序
 - **先超分后插帧**最稳；插帧是「润滑」不是「治愈」，修不了结构变形。
@@ -178,10 +185,13 @@ tela render --quant dit=int8 --quant text=int8 --vram-budget 8gb \
 
 **尾帧接力（chain=true）**：
 ```bash
-# --extend 直接续接上一段，自动处理窗口重叠
-tela render --extend renders/s001.mp4:20 --ref assets/refs/char_cat_front.png \
-  --seed 42 --frames 81 --prompt @prompt_s002.txt -o renders/s002.mp4
+# --extend 给运动上下文，自动处理窗口重叠；但【不保证首帧接续】，见 §8 警告。
+tela render --extend renders/s001.mp4:20 --seed 42 --frames 81 \
+  --prompt @prompt_s002.txt -o renders/s002.mp4
 ```
+> ⚠️ **实测纠正（2026-12-19）**：`--extend` 只提供运动 context，**不能保证第 0 帧 = 上一镜尾帧**。
+> 若再叠加 `--ref <front.png>:match`，首帧会被正面参考图拉回「站姿/正面」模板，导致每镜都从同一个开头
+> 重启（用户明确否决的「每镜同开头」缺陷）。需要**逐帧精确接续**时用 §8 的 `--first-frame` 方案。
 
 **场景/光照锁定**：
 - 同场景镜头用同一 `--controlnet depth` + `--control <scene_depth.png>` 锁定空间几何。
@@ -259,4 +269,101 @@ tela render --extend renders/s001.mp4:20 --ref assets/refs/char_cat_front.png \
 5. **逐段 QA** → `qa_video.py` 检查闪烁/卡帧/接缝；`prompt_lint.py` 检查风格/锚点。
 6. **剪辑装配** → `edit.json` 的 `transitions[]` 映射 shot 的 `transition` 字段；`edit_assemble.py` 生成 ffmpeg。
 7. **成片复检** → 1/4 速回放找接缝；全片帧差检查跳变。
-9. 成片复检。
+
+---
+
+## 8. Tela 长视频逐镜接续 SOP（本机实测固化，2026-12-19）
+
+> 来源：SOSO 缅因猫 3 镜测试（薮薮/中文对白/亲亲互动），解决的问题：背景嘶声 + 每镜从同一正面姿势重启。
+> 这是 §7 在 **tela 0.5.23 + MiniMax H3 hybrid ckpt + 4step turbo LoRA** 上的可复制落地版。
+
+### 8.1 三条铁律（踩坑换来）
+
+1. **精确接续用 `--first-frame` + 完整参考集**：`--extend` 只给运动上下文，**不保证第 0 帧接续**。
+   → 续接镜正确做法：取上一镜**末帧 PNG** 用 `--first-frame <tail.png>` 起手，**并同时传全部参考图**
+   （角色正面 + 场景，即与冷启动镜相同的 `:match` ref 集）。
+   → **关键（2026-12-19 修正）**：续接镜如果只给 `--first-frame` 而**不给/少给参考图**，身份会在 4-step
+   生成中漂移——12 镜实测 s003–s005 猫从银灰缅因猫漂成虎斑猫，且 s005 抱起时出现重影/多分身。
+   补齐全套 `:match` ref 后身份稳定、重影消失，且首帧仍与上一镜尾帧逐像素一致。
+   → 所以「续接镜不传正面 ref」是**错**的（早期 3 镜测试中会拉回首帧，但那是因为同时用了 `--extend`；
+   配合 `--first-frame` 时 ref 不会破坏首帧，反而是锁身份必需的）。首帧锁定由 `--first-frame` 负责，
+   身份锁定由全套 ref 负责，两者互补。
+
+2. **音频 VAE 必须用正确归一化常量**：见 §4 音频条；错常量 = 满屏嘶声，正确常量 = 干净离散人声/猫叫。
+
+3. **拼接前统一响度**：见 §4 音频条；loudnorm two-pass + 固定 `-ar 48000`。
+
+4. **冷启动镜的参考图数量要克制**：12 镜实测 s006 厨房 cold start 同时传「猫+人+场景」3 张 `:match` ref 时，
+   人的米色开衫变半透明、能透出橱柜（参考特征互相竞争）。**去掉场景 ref、只留角色 ref（猫+人）后
+   身体完全不透明**，场景由提示词文字描述即可正确生成。→ 冷启动优先只传角色 ref；场景靠 prompt 文字，
+   除非需要严格锁场景几何才加场景 ref（加了就要留意透明/串味）。
+
+5. **续接镜可能仍是旧产物**：改了基线后，已渲染的续接镜（如 s007）若没重渲，会保留旧缺陷（两只猫/半透明）。
+   修基线后必须**重渲所有受影响镜**，不能只改脚本。12 镜实测 s007 在 s006 修好后仍显示两猫+透明开衫，
+   因为它是基线修复前渲染的；重渲后正常。
+
+6. **顽固的多主体/半透明要在提示词里正向硬约束**：仅靠 ref 有时压不住「两只猫」「身体透明」。
+   实测有效写法（厨房 s007）：`EXACTLY ONE cat in the entire scene ... there is no second cat, no other animal
+   anywhere` + `The woman stands in the foreground as a completely solid, fully opaque figure ... blocking the
+   kitchen cabinets and tiles behind her; nothing shows through her body` + `Strong clear front-to-back depth:
+   the woman fully in front, the cat behind on the counter, the cabinets farthest back, each layer solid and
+   non-transparent` + 结尾 `Hard constraints: exactly one cat, no second cat, no duplicate animal, no duplicate
+   person, no semi-transparent body, no see-through clothing, no ghosting, no morphing`。
+   即：把「数量=1」和「前后遮挡层次 + 每层不透明」写成明确正向陈述，不要只依赖参考图。
+
+### 8.2 快速配置（本机最快档）
+
+```bash
+CKPT=minimax_h3_hybrid_fl2va_ref2va_b25-49-int8.safetensors
+LORA='minimax_h3_fl2v_turbo_4step_v1.2_768p_comfyui_bf16.safetensors:1.0:fold'
+COMMON="--checkpoint $CKPT --lora $LORA --sampler euler --cfg 1.0 --shift 12/3 --steps 4 \
+  --spark on --quant dit=int8 --quant text=int8 --vram-budget 23gb --ram-budget 40gb \
+  --cuda-graph on --frames 121 --size 1280x704 --audio generate"
+# 实测 ~13 s/输出秒，1280x704，5.17s/镜
+```
+
+### 8.3 镜头链脚本骨架
+
+```bash
+# s001 冷启动：只传角色 ref（猫+人），场景靠 prompt 文字描述（避免 3-ref 竞争导致人半透明，见 §8.1 铁律4）
+tela render $COMMON --seed 201 \
+  --ref "$ADIR\\soso_front.png:match" --ref "$ADIR\\owner_front.png:match" \
+  --prompt @prompts/s001.txt -o "$RDIR\\s001.mp4"
+# 取末帧（32 的倍数帧号，121 帧视频取 n=120）
+ffmpeg -i renders/s001.mp4 -vf "select='eq(n\,120)'" -frames:v 1 _diag/s001_tail.png -y
+
+# s002 续接：--first-frame 上一镜末帧 + 全套角色 ref（锁身份，防漂移/多分身）；扁平提示词
+tela render $COMMON --seed 202 --first-frame "$BASE\\_diag\\s001_tail.png" \
+  --ref "$ADIR\\soso_front.png:match" --ref "$ADIR\\owner_front.png:match" \
+  --prompt @prompts/s002_flat.txt -o "$RDIR\\s002.mp4"
+# 重复：取 s002 末帧 → --first-frame + 全套角色 ref → s003 …
+```
+
+> ⚠️ 续接镜**必须带全套角色 ref**。12 镜实测：s003–s005 只给 first-frame 不给 ref 时猫漂成虎斑、
+> s005 抱起时出现重影；补回 cat+owner ref 后身份稳定、重影消失。first-frame 锁首帧、ref 锁身份，缺一不可。
+
+**续接镜提示词（扁平式，不用六段式 subject_definitions）**：开头写
+`Continuation from the previous shot: preserve the existing motion state and pose exactly, no new jump cut,
+no repeated action.` 再写新动作；中文对白仍用 `(S1)` + `<d>[Chinese]…</d>`，猫叫写独立句
+`Add a soft cheerful "meow".`。六段式的 `subject_definitions` 会在续接镜里重新「摆姿势」，是同开头的诱因之一。
+
+### 8.4 响度统一 + 拼接（成片）
+
+```bash
+# pass1 测三镜 → 拿到 input_i/tp/lra/thresh/offset
+ffmpeg -i shot.mp4 -af "loudnorm=I=-16:LRA=11:TP=-1.5:print_format=json" -f null -
+# pass2 施加（实测值代入），固定 48kHz 立体声
+ffmpeg -i shot.mp4 -af "loudnorm=I=-16:LRA=11:TP=-1.5:measured_I=<i>:measured_LRA=<lra>:measured_TP=<tp>:measured_thresh=<th>:offset=<off>:linear=true,aformat=sample_rates=48000:channel_layouts=stereo" \
+  -c:v copy -c:a aac -b:a 192k -ar 48000 shot_norm.mp4 -y
+# concat（48kHz 统一后 AAC 才不会解码报错）
+printf "file '%s'\n" p1.mp4 p2.mp4 p3.mp4 > list.txt
+ffmpeg -f concat -safe 0 -i list.txt -c:v libx264 -crf 18 -preset medium \
+  -c:a aac -b:a 192k -ar 48000 -movflags +faststart FINAL.mp4 -y
+```
+验收：三段落在 -16±1.5 LUFS；全片 ebur128 无爆音；`ffmpeg -v error -i FINAL.mp4 -f null -` 无报错。
+
+### 8.5 逐镜 QA 必查
+
+- **接续**：上一镜末帧 vs 下一镜首帧并排（应逐像素一致）；不一致 = 误用了 `--extend`/正面 ref。
+- **音频**：ebur128 的 I/LRA/peak + 100ms RMS 事件窗；满底噪/LRA<1 = VAE 归一化错误或纯 ambience。
+- **重复动作**：并排关键帧看起手是否重复；每镜只写「承接态 + 一个新动作」，起手动作全片只出现一次。

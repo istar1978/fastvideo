@@ -17,6 +17,10 @@
    - 用**起态/终态**替代模糊方向词（`left/right` 有歧义）；必要时写时间节拍（`takes four steps, pauses, looks…`）。
    - 每个镜头必须逐字含 `style.json.prompt_suffix`（冻结风格块）+ 每个 `ip_ref` 的 `anchor_phrase`。
    - 写正面状态；`negative` 用简短内容/缺陷词（≤5）。
+   - **对白/音效按社区 H3 写法**（见 `references/minimax-h3-prompt-techniques.md`）：对白用明文引号 + 说话人
+     （`CHAR: "…"`），卡点才叠加 `<d>[Language] …</d>`；猫叫/音效写独立祈使句（`Add a soft "meow."`），
+     不只在 soundscape 罗列；结尾可加 `Hard constraints:` 名词短语块（不换装/不重复/不变形）。
+   - **每镜同开头是缺陷**：时间码块里只写承接态（`start_state` = 上一镜终态），起手动作全片只出现一次。
 4. 写入 manifest：
    ```bash
    python3 {baseDir}/scripts/project.py add-shot --dir <project> \
