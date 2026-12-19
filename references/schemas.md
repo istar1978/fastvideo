@@ -44,7 +44,15 @@
       "end_state": "exit state of the shot",
       "negative": "extra fingers, morphing",
       "chain": false,
-      "reanchor": false
+      "reanchor": false,
+      "prev_shot": null,
+      "transition": "cut",
+      "scene": "cafe_interior",
+      "time_of_day": "afternoon",
+      "character_states": {
+        "char_cat": { "emotion": "curious", "pose": "sitting", "position": "left" }
+      },
+      "prop_states": { "prop_jade_flute": "intact" }
     }
   ],
   "audio": { "music": null, "voice": null, "sfx": [], "target_lufs": -14 },
@@ -54,6 +62,22 @@
 
 必填：`schema_version, id, logline, duration_sec, aspect, resolution, fps, language, commercial, style_id, shots`。
 约束：`shots[].ip_refs` 中每个 id 必须存在于 `ip_assets[].id`（或为空）；`shots[].style_id` 必须等于 `style_id`。
+
+### 跨镜连续性字段（shots[] 内，声明式，由引擎原生能力执行）
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `prev_shot` | string \| null | 前一个镜头 id；null 表示开场或场景切换 |
+| `transition` | string | 衔接方式：`cut` / `dissolve` / `fade` / `wipe` / `match` / `smash` / `jump` |
+| `scene` | string | 场景 id（对应 ip-lock 中 kind=scene 的资产 id） |
+| `time_of_day` | string | 光照时段：`dawn` / `morning` / `noon` / `afternoon` / `dusk` / `evening` / `night` / `golden-hour` / `blue-hour` / `overcast` / `interior-neutral` / `artificial` |
+| `character_states` | object | 角色状态快照：`{ char_id: { emotion, pose, position, clothing } }` |
+| `prop_states` | object | 道具状态快照：`{ prop_id: state_string }`；状态单调递进（`intact` → `damaged` → `cut` → `broken` → `consumed`） |
+
+**引擎执行方式**：
+- **Tela**：`prev_shot` → 用 `--ref <prev_clip_last_frame> --ref <ip_lock_ref>` 双锚定；`transition` → `edit.json` 中 `dissolve`/`fade` 映射到 ffmpeg `xfade`；`chain` → `--extend <clip>` 尾帧续接。
+- **ComfyUI**：`character_states` → IP-Adapter / Reference-only 节点注入；`scene` → ControlNet depth/pose 锁定；`prop_states` → 关键帧先行（首帧含道具状态）+ I2V。
+- **edit.json**：`transition` 字段直接映射到 `edit.json` 的 `transitions[]` 数组，由 `edit_assemble.py` 生成 ffmpeg 命令。
 
 ## 2. ip-lock.json（跨镜头一致性锁文件）
 

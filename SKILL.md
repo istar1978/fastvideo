@@ -77,6 +77,7 @@ ffmpeg、Tela/ComfyUI 是否已装、模型根目录，以及内网 192.168.1.19
 | ModelScope 视频效果（电影感、运镜、推镜、cinemagraph、Q版、三国、角色/相机控制） | `references/tasks/10-video-effects.md` | `fetch_model.py --search/--family`、`LORA_DB`（Wan/LTX/H3） |
 | 下载模型/镜像/hf-mirror/ModelScope/找不到权重 | `references/tasks/09-fine-tunes-and-downloads.md` | `fetch_model.py --probe/--list/--execute` |
 | 长片/多镜头一致性差、风格漂移、角色/动物突变、动作失真、闪烁/接缝/卡帧 | `references/long-video-playbook.md` | `prompt_lint.py`、`qa_video.py`、`ip_consistency.py` |
+| 镜头衔接/因果链/角色状态演进/道具台账/场景光照变化 | `references/long-video-playbook.md` §7 | manifest continuity 字段、Tela `--ref/--extend`、ComfyUI IP-Adapter/ControlNet |
 
 **组合意图**：按上表多路由叠加，但 00 拆解永远是第一步；所有下游步骤都读同一个 `manifest.json`。
 
@@ -133,6 +134,7 @@ brief → [00 拆解] → manifest.json + shot-list.csv
 14. **冻结块逐字复用** — `style.json.prompt_suffix`（风格块）与角色 `anchor_phrase`（身份块）逐字进每镜 prompt；负向词分「风格锁 / 缺陷锁」两组各 ≤5 词。
 15. **双锚定 + 重锚定** — 续接时同时给「上一段末帧」+「原始参考」；同一来源链最多连续 2 段（硬上限 3）；跨场景/漂移回母版重锚定。
 16. **逐段 QA** — 生成后跑 `qa_video.py`（闪烁/卡帧/接缝）与 `prompt_lint.py`；超阈值局部返工；同一镜失败 3 次先简化镜头契约。
+17. **状态台账** — 每镜声明 `character_states`（emotion/pose/clothing）与 `prop_states`（intact→cut→broken 单调递进）；同场景内不可回退，回退 = 换场景或标记 transition；`time_of_day` 同场景内不可变，变则 dissolve 或换场景。
 
 ---
 
@@ -148,7 +150,7 @@ brief → [00 拆解] → manifest.json + shot-list.csv
 | `references/deployment.md` | 真正部署到 192.168.1.19 时（SSH runbook） |
 | `references/trends.md` | 抓热点、配源注册表、缓存策略时 |
 | `references/qa.md` | 每阶段出口质量门 |
-| `references/long-video-playbook.md` | 长片风格/角色/动作/接缝/闪烁/音频的根因与修复 |
+| `references/long-video-playbook.md` | 长片风格/角色/动作/接缝/闪烁/音频的根因与修复；§7 跨镜连续性（Tela/ComfyUI 原生方案） |
 | `references/tasks/*.md` | 命中第 1 节路由时 |
 | `references/downloads.md` | 下载模型、选镜像、查 repo 映射、落盘路径时 |
 | `references/tasks/10-video-effects.md` | ModelScope 视频微调：效果发现、触发词、Wan 高低噪配对、ComfyUI 用法 |

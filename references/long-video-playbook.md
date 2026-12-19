@@ -143,3 +143,120 @@
 7. 逐段 QA，超阈值局部返工/重生成；失败 3 次简化镜头。
 8. 剪辑统一调色、等功率音频交叉淡化、CFR、超分→插帧。
 9. 成片复检。
+
+---
+
+## 7. 跨镜逻辑连续性（Tela / ComfyUI 原生执行）
+
+> 镜头之间的因果链、角色状态演进、道具状态台账、场景/光照变化 — 全部通过 manifest 声明式字段
+> 驱动引擎原生能力实现，不写独立校验逻辑。
+
+### 7.1 数据层：shot 连续性字段
+
+每个 shot 在 manifest.json 中声明以下字段（见 `references/schemas.md` §1）：
+
+| 字段 | 用途 |
+|---|---|
+| `prev_shot` | 前一个镜头 id → 引擎据此取上一镜末帧做续接参考 |
+| `transition` | 衔接方式（cut/dissolve/fade/...）→ 映射到 edit.json 的 ffmpeg xfade |
+| `scene` | 场景 id → 同场景镜头共享 ControlNet depth/pose 参考 |
+| `time_of_day` | 光照时段 → 同场景内必须一致；变化时需 dissolve 或换场景 |
+| `character_states` | 角色状态快照（emotion/pose/position/clothing）→ 防跨镜矛盾 |
+| `prop_states` | 道具状态（intact→damaged→cut→broken→consumed）→ 单调递进 |
+
+### 7.2 Tela 执行方案
+
+**因果续接（prev_shot → 双锚定）**：
+```bash
+# 取上一镜末帧 + 原始角色参考 = 双锚定
+tela render --quant dit=int8 --quant text=int8 --vram-budget 8gb \
+  --ref renders/s001_lastframe.png --ref assets/refs/char_cat_front.png \
+  --refmod char_cat_refmod.safetensors \
+  --seed 42 --frames 81 --size 640x1120 \
+  --prompt @prompt_s002.txt -o renders/s002.mp4
+```
+
+**尾帧接力（chain=true）**：
+```bash
+# --extend 直接续接上一段，自动处理窗口重叠
+tela render --extend renders/s001.mp4:20 --ref assets/refs/char_cat_front.png \
+  --seed 42 --frames 81 --prompt @prompt_s002.txt -o renders/s002.mp4
+```
+
+**场景/光照锁定**：
+- 同场景镜头用同一 `--controlnet depth` + `--control <scene_depth.png>` 锁定空间几何。
+- `time_of_day` 变化 → 换场景或用 `--canvas` + `--denoise 0.3` 做光照过渡。
+
+**角色状态演进**：
+- `character_states.emotion` 变化 → 先出静帧关键帧（首帧含目标表情），再 I2V。
+- `character_states.clothing` 变化 → 用 `--ref outfit_change.png --snapback on` 做换装。
+- 道具状态 `intact→cut` → 首帧含完整道具、尾帧含切割后状态（FLF2V）。
+
+### 7.3 ComfyUI 执行方案
+
+**角色一致性（IP-Adapter / Reference-only）**：
+```
+[Load Image: char_sheet] → [IP-Adapter Apply] → [KSampler]
+[Load Image: prev_lastframe] → [ReferenceOnly] → [KSampler]
+```
+- 节点：`ComfyUI_IPAdapter_plus` 的 `IPAdapterApply` + `IPAdapterCombineEmbeds`。
+- 多角色：`IPAdapterCombineEmbeds` 合并多张参考图。
+- 权重：角色 0.7–0.9，场景 0.3–0.5；总权重 <1.2 防冲突。
+
+**场景空间一致性（ControlNet）**：
+```
+[Load Image: scene_depth] → [ControlNet Apply] → [KSampler]
+```
+- 节点：`comfyui_controlnet_aux` 提取 depth/pose + `ControlNetApplyAdvanced`。
+- 同场景镜头共享同一 depth 参考图 → 空间几何不变。
+
+**道具状态演进（关键帧先行 + I2V）**：
+```
+[Load Image: prop_intact] → [KSampler: 首帧] → [I2V / WanVideoWrapper]
+```
+- 先生成含目标道具状态的静帧关键帧，审核后再做 I2V 动画。
+- 状态变化用 FLF2V（首尾帧对）：`[首帧: intact] + [尾帧: cut] → [FLF2VA]`。
+
+**时间/光照过渡**：
+- 同场景内 `time_of_day` 不变 → 直接用同一 ControlNet + 同一 seed 范围。
+- 光照变化 → 用 `--denoise 0.3–0.5` 做 img2img 过渡，或拆场景用 dissolve。
+
+### 7.4 状态台账规则
+
+**道具单调递进**：
+- 状态序列：`intact` → `damaged` → `cut` → `broken` → `consumed` → `destroyed`。
+- 同一场景内道具状态只能前进，不能回退。
+- 回退 = 新场景（重置状态）或 flashforward/flashback（用 transition 标记）。
+
+**角色状态约束**：
+- `clothing` 在同场景内不可变 → 变了 = 换场景或 costume transition（dissolve）。
+- `emotion` 极端跳变（如 `calm` → `terrified`）在同场景内需中间镜头或 dissolve。
+- `position` 变化需与 `transition` 一致：cut 允许跳切，dissolve 要求空间连续。
+
+**场景/光照约束**：
+- 同 `scene` + 同 `time_of_day` → 镜头间光照/色温/影子方向必须一致。
+- `time_of_day` 变化 → 必须用 `dissolve`/`fade` 或换 `scene`。
+- 场景切换 → `transition` 默认 `cut`；情绪段落用 `dissolve`。
+
+### 7.5 衔接方式与 transition 映射
+
+| transition | 引擎实现 | 适用场景 |
+|---|---|---|
+| `cut` | 直接拼接（edit.json 默认） | 同场景动作连续、对话切换 |
+| `dissolve` | ffmpeg `xfade=transition=fade` | 时间流逝、光照变化、场景过渡 |
+| `fade` | ffmpeg `xfade=transition=fade` + 黑场 | 章节结束、回忆开始 |
+| `wipe` | ffmpeg `xfade=transition=wipe*` | 风格化转场 |
+| `match` | 首尾帧构图匹配（FLF2V） | 动作匹配剪辑 |
+| `smash` | 硬切 + 音频冲击 | 突然转折、闪回 |
+| `jump` | 硬切 + 同机位微变 | 时间跳跃、重复强调 |
+
+### 7.6 逐镜连续性工作流（推荐）
+
+1. **登记场景/角色/道具** → `ip-lock.json`（kind=scene/character/prop）。
+2. **分镜时声明连续性** → 每镜写 `prev_shot`、`transition`、`scene`、`time_of_day`、`character_states`、`prop_states`。
+3. **先出关键帧** → 每镜首帧（可选尾帧）含目标角色状态 + 道具状态 + 场景光照。
+4. **逐镜生成** → Tela 双锚定 / ComfyUI IP-Adapter + ControlNet；同场景共享 depth 参考。
+5. **逐段 QA** → `qa_video.py` 检查闪烁/卡帧/接缝；`prompt_lint.py` 检查风格/锚点。
+6. **剪辑装配** → `edit.json` 的 `transitions[]` 映射 shot 的 `transition` 字段；`edit_assemble.py` 生成 ffmpeg。
+7. **成片复检** → 1/4 速回放找接缝；全片帧差检查跳变。
+9. 成片复检。

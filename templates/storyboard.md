@@ -3,9 +3,9 @@
 > Beat sheet + shot cards。机器可读部分在 `manifest.json` 的 `shots[]` 与 `shot-list.csv`。
 
 ## Beat sheet
-| # | 时长 | 谁/在哪/做什么 | 情绪/信息 | 对应镜头 |
-|---|---|---|---|---|
-| 1 |  |  |  | s001 |
+| # | 时长 | 谁/在哪/做什么 | 情绪/信息 | 对应镜头 | 场景 | 衔接 |
+|---|---|---|---|---|---|---|
+| 1 |  |  |  | s001 |  | cut |
 
 ## 镜头总览
 - 总时长：{duration_sec}s　目标：{resolution} @ {fps}fps
@@ -20,6 +20,10 @@
 - ip_refs：`{...}`
 - recipe：{establishing/dialogue/reveal/...}
 - engine：{tela|comfyui}
+- prev_shot：{s000|null}　transition：{cut/dissolve/fade}
+- scene：{scene_id}　time_of_day：{afternoon/night/...}
+- character_states：{ char_id: { emotion, pose, position } }
+- prop_states：{ prop_id: state }
 - prompt：
   ```
   {prompt}  ← 末尾拼接 style.json.prompt_suffix

@@ -160,7 +160,23 @@ def cmd_add_shot(args) -> int:
         "negative": args.negative or "",
         "chain": bool(args.chain),
         "reanchor": bool(args.reanchor),
+        "prev_shot": args.prev_shot or None,
+        "transition": args.transition or "cut",
+        "scene": args.scene or None,
+        "time_of_day": args.time_of_day or None,
     }
+    if args.character_states:
+        try:
+            shot["character_states"] = json.loads(args.character_states)
+        except json.JSONDecodeError:
+            log("[project] --character-states is not valid JSON")
+            return 2
+    if args.prop_states:
+        try:
+            shot["prop_states"] = json.loads(args.prop_states)
+        except json.JSONDecodeError:
+            log("[project] --prop-states is not valid JSON")
+            return 2
     m.setdefault("shots", []).append(shot)
     write_json_atomic(root / "manifest.json", m)
     with (root / "shot-list.csv").open("a", newline="", encoding="utf-8") as f:
@@ -252,6 +268,13 @@ def main() -> int:
     p.add_argument("--negative", default="")
     p.add_argument("--chain", action="store_true")
     p.add_argument("--reanchor", action="store_true")
+    p.add_argument("--prev-shot", help="previous shot id for continuity chain")
+    p.add_argument("--transition", default="cut",
+                    help="cut/dissolve/fade/wipe/match/smash/jump")
+    p.add_argument("--scene", help="scene id (ip-lock kind=scene asset)")
+    p.add_argument("--time-of-day", help="lighting: dawn/morning/noon/afternoon/dusk/evening/night/golden-hour/blue-hour/overcast/interior-neutral/artificial")
+    p.add_argument("--character-states", help="JSON: {char_id: {emotion,pose,position,clothing}}")
+    p.add_argument("--prop-states", help="JSON: {prop_id: state_string}")
     p.set_defaults(fn=cmd_add_shot)
 
     p = sub.add_parser("update-style")
